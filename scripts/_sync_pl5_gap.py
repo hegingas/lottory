@@ -106,7 +106,7 @@ all_rows = list(existing.values()) + new_draws
 all_rows.sort(key=lambda x: int(x["period_id"]))
 
 with open(CSV_PATH, "w", encoding="utf-8", newline="") as f:
-    writer = csv.DictWriter(f, fieldnames=FIELD_NAMES)
+    writer = csv.DictWriter(f, fieldnames=FIELD_NAMES, lineterminator="\n")
     writer.writeheader()
     writer.writerows(all_rows)
 

@@ -333,7 +333,7 @@ def sync_game(game):
     fields = FIELDNAMES[game]
 
     with open(csv_path, "w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=fields)
+        writer = csv.DictWriter(f, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         writer.writerows(all_rows)
 
