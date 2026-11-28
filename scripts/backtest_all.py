@@ -5,6 +5,8 @@ GPU/NumPy 向量化版：统计逻辑与纯 Python 版逐字节一致。
 方法论（v2，修正乐观偏差）:
   - 训练 100 期 → 验证 100 期(选参数)→ 测试集(只报告一次,不选参)
   - 深冻误杀率 / 热冷区分度 均对照随机基线 + 正态近似显著性检验
+  - 随机基线按主/副区分层;按位彩种用 p=1-(1-1/M)^位数,避免把不同出现
+    概率的号码格混成一个 p0(旧版 PL5/QXC 基线因此偏高,产生假显著)
   - 结构约束对照解析随机理论分布(连号/重号/奇偶/大小/和值)
 
 用法:
@@ -77,17 +79,27 @@ def load(cfg, xp):
 
 # ═══════════════════════════════ 显著性检验(正态近似) ═══════════════════════════════
 
-def z_vs_random(killed, hit, p0):
-    """观测率(hit/killed) vs 随机率 p0 的单侧检验(观测是否显著低于随机)。
+def z_vs_random(km, hm, ks, hs, p_main, p_sub):
+    """深冻误杀率 vs 随机基线(主/副区分层)的单侧检验。
 
-    返回 (rate, z, p) 或 None(样本为空/边界)。
+    参数为 主区被杀/误杀、副区被杀/误杀 的格子计数,以及各自的单格出现概率。
+    期望命中数与方差按主/副区分别累加,避免把出现概率不同的号码格混成一个 p0。
+    返回 (误杀率, z, p, 期望基线) 或 None(样本为空/边界)。
     """
-    if killed == 0 or p0 <= 0 or p0 >= 1:
+    killed = km + ks
+    if killed == 0:
+        return None
+    hit = hm + hs
+    p_sub = p_sub or 0.0
+    exp = km * p_main + ks * p_sub
+    var = km * p_main * (1 - p_main) + ks * p_sub * (1 - p_sub)
+    if var <= 0:
         return None
     rate = hit / killed
-    z = (rate - p0) / math.sqrt(p0 * (1 - p0) / killed)
+    p0 = exp / killed
+    z = (hit - exp) / math.sqrt(var)
     p = 0.5 * math.erfc(-z / math.sqrt(2))  # 单侧左尾:深冻是否显著低于随机
-    return rate, z, p
+    return rate, z, p, p0
 
 def z_two_prop(h1, n1, h2, n2):
     """两个比例的差检验(双边),返回 (z, p) 或 None。"""
@@ -111,17 +123,21 @@ def sig(p):
 # ═══════════════════════════════ 深冻 / 热冷统计 ═══════════════════════════════
 
 def freeze_stats(cfg, cg_m, mg_m, appear_m, cg_s, mg_s, appear_s, gt, s, e, xp):
-    """深冻排除统计:[s, e) 期累计被杀与误杀(主区+副区)。"""
+    """深冻排除统计:[s, e) 期累计被杀与误杀,主/副区分开返回。
+
+    返回 (主区被杀, 主区误杀, 副区被杀, 副区误杀)。
+    """
     frozen = cg_m > mg_m * gt
     seg = frozen[s:e]
-    killed = int(seg.sum())
-    hit = int((seg & appear_m[s:e]).sum())
+    km = int(seg.sum())
+    hm = int((seg & appear_m[s:e]).sum())
+    ks = hs = 0
     if cfg["sub"] is not None:
         fs = cg_s > mg_s * gt
         segs = fs[s:e]
-        killed += int(segs.sum())
-        hit += int((segs & appear_s[s:e]).sum())
-    return killed, hit
+        ks = int(segs.sum())
+        hs = int((segs & appear_s[s:e]).sum())
+    return km, hm, ks, hs
 
 def hotcold_stats(cfg, f10, cg_m, appear_m, ht, cg_th, s, e, xp):
     """热/温/冷三档统计:[s, e) 期累计。返回 (hot_t, hot_h, warm_t, warm_h, cold_t, cold_h)。"""
@@ -138,6 +154,28 @@ def hotcold_stats(cfg, f10, cg_m, appear_m, ht, cg_th, s, e, xp):
 
 def comb(n, k):
     return math.comb(n, k) if n >= k else 0
+
+
+def cell_prob(cfg, lo_hi, pick, is_main):
+    """单个号码格在一期内出现的概率。
+
+    组合型(不重复抽取): p=pick/n
+    快乐八: 每期开 draw_pick 个, p=draw_pick/n
+    按位型(每位独立抽取): p=1-(1-1/n)^位数(数字可能在多位重复出现)
+    """
+    n = lo_hi[1] - lo_hi[0] + 1
+    if cfg["pos"]:
+        return 1 - (1 - 1 / n) ** pick
+    if cfg["kl8"] and is_main:
+        return cfg.get("draw_pick", pick) / n
+    return pick / n
+
+
+def cell_baselines(cfg):
+    """返回 (主区单格出现率, 副区单格出现率或 None)。"""
+    p_main = cell_prob(cfg, cfg["main"], cfg["main_pick"], True)
+    p_sub = cell_prob(cfg, cfg["sub"], cfg["sub_pick"], False) if cfg["sub"] is not None else None
+    return p_main, p_sub
 
 # ═══════════════════════════════ 主回测 ═══════════════════════════════
 
@@ -165,16 +203,14 @@ def run(cfg, xp):
         counts_s = build_counts(xp, subs, sr[0], B)
         appear_s = counts_s > 0
         cg_s, mg_s = gaps_vec(xp, appear_s)
-    # 随机基线:号码池中每个号码单期开出概率
-    # (开奖个数 = 投注个数;快乐八例外:投注 10 但每期开出 20)
-    pool = M + (B if has_sub else 0)
-    draw_n = cfg.get("draw_pick", cfg["main_pick"]) + (cfg["sub_pick"] if has_sub else 0)
-    p0 = draw_n / pool
+
+    # 随机基线:按「某号码格在该期出现」的口径计算,主/副区分层。
+    p_main, p_sub = cell_baselines(cfg)
 
     print(f"\n{'='*64}")
     print(f"  {cfg['csv'].split('/')[-1].split('_')[0].upper()}  全量回测 v2(训练{TRAIN}/验证{VAL}/测试{test_n})")
     print(f"  {cfg['main']}选{cfg['main_pick']}" + (f" + {cfg['sub']}选{cfg['sub_pick']}" if has_sub else "")
-          + f"  |  随机基线 p0={p0:.1%}")
+          + f"  |  单格出现率 主区{p_main:.1%}" + (f" 副区{p_sub:.1%}" if has_sub else ""))
     print(f"{'='*64}")
 
     # ── 1. 深冻排除:验证集选参 → 测试集单次报告 ──
@@ -185,12 +221,12 @@ def run(cfg, xp):
     best_gt = None; best_z = 0
     sub_args = (cg_s, mg_s, appear_s) if has_sub else (None, None, None)
     for gt in [0.80, 0.85, 0.90, 0.95, 0.97, 0.99]:
-        kv, hv = freeze_stats(cfg, cg_m, mg_m, appear_m, *sub_args, gt,
-                              val_start, test_start, xp)
-        vt = z_vs_random(kv, hv, p0)
+        km, hm, ks, hs = freeze_stats(cfg, cg_m, mg_m, appear_m, *sub_args, gt,
+                                      val_start, test_start, xp)
+        vt = z_vs_random(km, hm, ks, hs, p_main, p_sub)
         if vt:
-            rel = (vt[0] - p0) / p0 * 100
-            print(f"  {gt:<6} {kv:>6} {vt[0]*100:>6.1f}% {rel:>+7.0f}% {vt[1]:>+6.2f} {sig(vt[2]):>8}")
+            rel = (vt[0] - vt[3]) / vt[3] * 100
+            print(f"  {gt:<6} {km+ks:>6} {vt[0]*100:>6.1f}% {rel:>+7.0f}% {vt[1]:>+6.2f} {sig(vt[2]):>8}")
             if vt[1] < best_z:
                 best_z = vt[1]; best_gt = gt
         else:
@@ -199,13 +235,13 @@ def run(cfg, xp):
     if best_gt is None:
         best_gt = 0.95
         print("  (验证集:所有阈值误杀率均不低于随机,深冻无信号)")
-    kt, ht = freeze_stats(cfg, cg_m, mg_m, appear_m, *sub_args, best_gt,
-                          test_start, total, xp)
-    tt = z_vs_random(kt, ht, p0)
-    rate_t, z_t, p_t = tt if tt else (0, 0, 1)
-    rel = (rate_t - p0) / p0 * 100
-    print(f"  → 验证集最优阈值 {best_gt} | 测试集: 排除 {kt:,} 误杀 {ht:,}"
-          f" 误杀率 {rate_t*100:.1f}% vs 随机 {p0*100:.1f}%({rel:+.0f}%)"
+    km, hm, ks, hs = freeze_stats(cfg, cg_m, mg_m, appear_m, *sub_args, best_gt,
+                                  test_start, total, xp)
+    tt = z_vs_random(km, hm, ks, hs, p_main, p_sub)
+    rate_t, z_t, p_t, p0_t = tt if tt else (0, 0, 1, 0)
+    rel = (rate_t - p0_t) / p0_t * 100 if p0_t else 0
+    print(f"  → 验证集最优阈值 {best_gt} | 测试集: 排除 {km+ks:,} 误杀 {hm+hs:,}"
+          f" 误杀率 {rate_t*100:.1f}% vs 随机 {p0_t*100:.1f}%({rel:+.0f}%)"
           f" z={z_t:+.1f} p={p_t:.2e} {sig(p_t)}")
 
     # ── 2. 热/冷命中率:验证集选参 → 测试集报告 ──
@@ -304,12 +340,11 @@ def run(cfg, xp):
             print(f"  段{seg+1}({lo:02d}-{hi:02d}): {total_c/n:.1f}/期(随机期望1.0/号码档)")
 
     # ── 5. 最终建议 ──
-    rand_baseline = cfg["main_pick"] / M * 100
     print(f"\n💡 参数建议(训练/验证/测试三分离,测试集仅报告一次)")
     print(f"  {'─'*60}")
-    print(f"  随机基线: 主区号码单期开出率 {rand_baseline:.1f}%")
+    print(f"  随机基线: 主区号码单期出现率 {p_main*100:.1f}%" + (f"(副区 {p_sub*100:.1f}%)" if has_sub else ""))
     if best_gt is not None:
-        print(f"  深冻排除: 阈值 {best_gt} | 测试集误杀率 {rate_t*100:.1f}% vs 随机 {p0*100:.1f}%"
+        print(f"  深冻排除: 阈值 {best_gt} | 测试集误杀率 {rate_t*100:.1f}% vs 随机 {p0_t*100:.1f}%"
               f"({rel:+.0f}%) p={p_t:.1e} → {'信号存在但排除量小,不建议当主力' if p_t < 0.05 else '无信号'}")
     if best_hc:
         print(f"  热/冷分类: 热≥{best_hc[0]}次/冷>{best_hc[1]}期 | 测试集区分度 {diff:+.1f}%"

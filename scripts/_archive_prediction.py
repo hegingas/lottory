@@ -34,7 +34,7 @@ def append_prediction(lottery_type: str, data: dict):
     # 确保文件存在且有表头
     if not os.path.exists(csv_path):
         with open(csv_path, 'w', newline='', encoding='utf-8') as f:
-            writer = csv.writer(f)
+            writer = csv.writer(f, lineterminator='\n')
             writer.writerow(columns)
 
     # 填充默认值
@@ -54,7 +54,7 @@ def append_prediction(lottery_type: str, data: dict):
         return
 
     with open(csv_path, 'w', newline='', encoding='utf-8') as f:
-        writer = csv.DictWriter(f, fieldnames=columns, extrasaction='ignore')
+        writer = csv.DictWriter(f, fieldnames=columns, extrasaction='ignore', lineterminator='\n')
         writer.writeheader()
         for row in existing:
             writer.writerow(row)

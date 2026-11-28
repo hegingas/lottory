@@ -1417,9 +1417,9 @@
       "csv": "data/predictions/dlt_predictions.csv"
     },
     "kl8": {
-      "last_period": "2026204",
-      "last_pred_time": "2026-08-02T00:34:45+08:00",
-      "total": 1,
+      "last_period": "2026319",
+      "last_pred_time": "2026-11-29T01:38:38+08:00",
+      "total": 2,
       "csv": "data/predictions/kl8_predictions.csv"
     },
     "ssq": {

@@ -75,6 +75,10 @@ def load_params():
     with open(path, encoding="utf-8") as f:
         return json.load(f)
 
+# 单注实际选号个数（用于区分复式池与单注）
+BET_MAIN_COUNT = {"dlt": 5, "ssq": 6, "kl8": 10, "pl5": 5, "qxc": 6}
+BET_SUB_COUNT = {"dlt": 2, "ssq": 1, "kl8": 0, "pl5": 0, "qxc": 1}
+
 # 各彩种预测 CSV 的列映射：(主区列, 副区列)，None 表示该彩种无此列
 PRED_CSV_COLS = {
     "dlt": [("compound_front", "compound_back"), ("s1_front", "s1_back"),
@@ -180,6 +184,21 @@ def analyze_draw(draw, cfg_id):
     return result
 
 # ── 偏离度评分 ────────────────────────────
+def get_sum_range(struct):
+    """返回 (mean, std, lo, hi) 或 None。
+
+    快乐八的 structure.sum_range 是 10 码选号区间，而复盘分析的是每期 20 个
+    开奖号，必须优先使用 draw_sum_* 字段，否则会把正常开奖全部判为出界。
+    """
+    if "draw_sum_range" in struct:
+        lo, hi = struct["draw_sum_range"]
+        return struct.get("draw_sum_mean", (lo + hi) / 2), struct.get("draw_sum_std", 1), lo, hi
+    if "sum_range" in struct:
+        lo, hi = struct["sum_range"]
+        return struct.get("sum_mean", (lo + hi) / 2), struct.get("sum_std", 1), lo, hi
+    return None
+
+
 def score_deviation(analyzed, params, cfg_id):
     """0-100 分，越低越极端"""
     score = 100
@@ -188,10 +207,11 @@ def score_deviation(analyzed, params, cfg_id):
 
     # 检查是否在结构正常范围内
     struct = p.get("structure", {})
-    if "sum_range" in struct:
-        lo, hi = struct["sum_range"]
+    sp = get_sum_range(struct)
+    if sp:
+        mean, std, lo, hi = sp
         if not (lo <= analyzed["sum"] <= hi):
-            z = (analyzed["sum"] - struct.get("sum_mean", 0)) / max(struct.get("sum_std", 1), 1)
+            z = (analyzed["sum"] - mean) / max(std, 1)
             issues.append(f"和值{analyzed['sum']}在[{lo},{hi}]外(z={z:+.1f}σ)")
             score -= min(30, abs(z) * 10)
 
@@ -229,7 +249,11 @@ def compare_prediction(analyzed, prediction, cfg_id):
         pred_sub = set(str(x).zfill(2) for x in bet.get("sub", []))
         hit_main = len(pred_main & actual_main)
         hit_sub = len(pred_sub & actual_sub)
+        # 号码数超过单注实际选号数 → 复式池，命中数只表示池覆盖，不是单注奖级
+        is_pool = (len(pred_main) > BET_MAIN_COUNT.get(cfg_id, len(pred_main))
+                   or len(pred_sub) > BET_SUB_COUNT.get(cfg_id, len(pred_sub)))
         results.append({"bet": i+1, "main_hit": hit_main, "sub_hit": hit_sub,
+                        "is_pool": is_pool,
                         "main_matched": sorted(pred_main & actual_main),
                         "sub_matched": sorted(pred_sub & actual_sub)})
     return results
@@ -248,12 +272,14 @@ def suggest_tuning(analyzed, params, cfg_id, recent_draws):
 
     # 检查结构覆盖是否偏离
     struct = p.get("structure", {})
-    if "sum_range" in struct:
-        lo, hi = struct["sum_range"]
+    sp = get_sum_range(struct)
+    if sp:
+        _, _, lo, hi = sp
         recent_sums = [sum(int(x) for x in d["main"]) for d in recent_draws[-20:]]
         outside = sum(1 for s in recent_sums if s < lo or s > hi)
         if outside > 6:  # 30%+ 偏离
-            suggestions.append(f"⚠️ 近20期和值{outside}次出界(>30%)，考虑放宽[{lo},{hi}]")
+            suggestions.append(
+                f"⚠️ 近20期和值{outside}次出界(>30%)；先检查数据异常，若长期持续需通过回测验证后再调整，勿仅凭20期调参")
 
     return suggestions
 
@@ -285,7 +311,7 @@ def report(cfg_id, draw, analyzed, params, pred_result, suggestions, prev_draw):
     # 偏离度
     score, issues = score_deviation(analyzed, params, cfg_id)
     emoji = "🟢" if score > 80 else ("🟡" if score > 50 else "🔴")
-    print(f"\n📏 结构正常度: {emoji} {score}/100")
+    print(f"\n📏 结构合规度（历史参考）: {emoji} {score:.0f}/100")
     if issues:
         for iss in issues:
             print(f"  ⚡ {iss}")
@@ -299,16 +325,17 @@ def report(cfg_id, draw, analyzed, params, pred_result, suggestions, prev_draw):
 
     # 预测对比
     if pred_result:
-        print(f"\n🎯 预测命中:")
+        print(f"\n🎯 预测覆盖/命中（命中数≠奖级）:")
         for r in pred_result:
             total_hit = r["main_hit"] + r["sub_hit"]
-            star = "⭐" if total_hit >= 4 else ("✅" if total_hit >= 2 else ("➖" if total_hit >= 1 else "❌"))
+            kind = "复式池覆盖" if r.get("is_pool") else "命中"
             detail = ""
             if r["main_matched"]:
-                detail += f"主区命中:{','.join(r['main_matched'])} "
+                detail += f"主区:{','.join(r['main_matched'])} "
             if r["sub_matched"]:
-                detail += f"副区命中:{','.join(r['sub_matched'])}"
-            print(f"  {star} 注{r['bet']}: {r['main_hit']}+{r['sub_hit']}={total_hit}中 {detail}")
+                detail += f"副区:{','.join(r['sub_matched'])}"
+            print(f"  注{r['bet']}（{kind}）: 主{r['main_hit']} + 副{r['sub_hit']} = {total_hit}  {detail}")
+        print("  ⚠️ 命中数不等于奖级；复式池命中仅表示覆盖，不能按单注中奖解读。")
     else:
         print(f"\n💤 无预测记录（需要先运行 Workflow 并保存预测）")
 
@@ -322,16 +349,17 @@ def report(cfg_id, draw, analyzed, params, pred_result, suggestions, prev_draw):
 
     # 下次提示
     struct_ref = p.get("structure", {})
-    if "sum_range" in struct_ref:
-        lo, hi = struct_ref["sum_range"]
-        if analyzed["sum"] > hi:
-            print(f"\n💡 下期提示: 和值偏高(z>+{1.0:.0f}σ)，建议下次预测压回{struct_ref.get('sum_mean',0)}附近")
-        elif analyzed["sum"] < lo:
-            print(f"\n💡 下期提示: 和值偏低，建议下次预测拉回{struct_ref.get('sum_mean',0)}附近")
+    sp = get_sum_range(struct_ref)
+    if sp:
+        mean, _, lo, hi = sp
+        if analyzed["sum"] > hi or analyzed["sum"] < lo:
+            print(f"\n💡 历史参考: 和值中枢约 {mean:.0f}，历史1σ区间[{lo},{hi}]；"
+                  f"本期结果不改变下一期概率。若继续采用结构约束，可优先选择区间内组合。")
     if analyzed.get("consecutive", 0) >= 3:
-        print(f"💡 下期提示: 三连号是小概率事件，下期大概率无连号")
+        print("💡 历史参考: 三连号是低概率形态；下一期是否出现仍按理论基线，不受本期影响。")
     if analyzed.get("primes", 0) == 0:
-        print(f"💡 下期提示: 0质数是极端事件，下期必回补1-3个质数")
+        print("💡 历史参考: 0质数在历史样本中占比较低（1-3个质数约占80%）；"
+              "下一期概率仍按理论基线，不存在“必回补”。")
 
     print()
 

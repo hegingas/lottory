@@ -29,7 +29,7 @@ python scripts/backtest_funnel.py
 
 ## 参数配置
 
-回测结果验证的参数集中在 `config/funnel_params.json`，修改后重跑回测即可验证。
+回测参数定义在 `scripts/backtest_all.py` 的 `CFG` 中；`config/funnel_params.json` 是供 `post_draw.py` 与文档参考的参数快照，Workflow 当前不会自动读取。修改回测参数后需手动同步该 JSON 与各 Skill 提示词。
 
 ## 输出
 

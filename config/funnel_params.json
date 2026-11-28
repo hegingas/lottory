@@ -1,17 +1,27 @@
 {
   "_meta": {
-    "version": "1.0.0",
-    "updated": "2026-07-25T18:30:00+08:00",
-    "description": "五层漏斗共享参数，由 backtest_all.py 全量回测验证，同步脚本和 Workflow 共享此配置",
+    "version": "1.1.0",
+    "updated": "2026-11-29T01:00:00+08:00",
+    "description": "回测参数快照，供 post_draw 与文档参考；Workflow 当前未自动读取，修改后需同步提示词",
+    "metrics": {
+      "false_kill_rate": "P(被排除号码格在当期开出 | 被排除)",
+      "exclusion_share": "被排除号码格 / 全部号码格"
+    },
+    "interpretation": "structure/morphology 参数仅描述历史分布；彩票为独立随机事件，不构成预测力。",
     "auto_tune": false,
-    "last_backtest": "2026-07-25T18:30:00+08:00"
+    "last_backtest": "2026-11-29T00:58:00+08:00"
   },
   "ssq": {
-    "deep_freeze": { "threshold": 0.99, "false_kill_rate": 0.003, "enabled": true },
+    "deep_freeze": {
+      "threshold": 0.99, "enabled": false,
+      "false_kill_rate": 0.128, "exclusion_share": 0.008,
+      "reason": "v2 分层基线：测试集 12.8% vs 随机 11.3%，p=0.97，无信号；仅标记不排除"
+    },
     "hot_cold": {
       "hot_threshold": 4, "cold_gap": 18,
-      "hot_hit_rate": 0.183, "cold_hit_rate": 0.013, "diff": 0.170,
-      "enabled": true
+      "hot_hit_rate": 0.183, "cold_hit_rate": 0.190, "diff": -0.007, "p_value": 0.270,
+      "enabled": false,
+      "reason": "v2 回测：热 18.3% vs 冷 19.0%，区分度 -0.7%，p=0.27，无显著差异；仅作标签"
     },
     "structure": {
       "parity_top2": ["3:3", "4:2"], "parity_coverage": 0.61,
@@ -34,11 +44,15 @@
     }
   },
   "dlt": {
-    "deep_freeze": { "threshold": 0.99, "false_kill_rate": 0.138, "enabled": false, "reason": "误杀率13.8%不可用" },
+    "deep_freeze": {
+      "threshold": 0.99, "enabled": false,
+      "false_kill_rate": 0.148, "exclusion_share": 0.008,
+      "reason": "v2 分层基线：测试集 14.8% vs 随机 14.7%，p=0.52，无信号"
+    },
     "hot_cold": {
-      "hot_threshold": 3, "cold_gap": 10,
-      "hot_hit_rate": 0.148, "cold_hit_rate": 0.136, "diff": 0.012,
-      "enabled": false, "reason": "区分度仅1.2%无意义"
+      "hot_threshold": 3, "cold_gap": 17,
+      "hot_hit_rate": 0.148, "cold_hit_rate": 0.144, "diff": 0.004, "p_value": 0.452,
+      "enabled": false, "reason": "v2 回测：区分度 0.4%，p=0.45，无显著差异"
     },
     "structure": {
       "parity_top2": ["3:2", "2:3"], "parity_coverage": 0.68,
@@ -59,7 +73,11 @@
     }
   },
   "kl8": {
-    "deep_freeze": { "threshold": 0.97, "false_kill_rate": 0.019, "enabled": false },
+    "deep_freeze": {
+      "threshold": 0.97, "enabled": false,
+      "false_kill_rate": 0.279, "exclusion_share": 0.007,
+      "reason": "v2 分层基线：测试集 27.9% vs 随机 25.0%，p=0.99，无信号"
+    },
     "hot_cold": {
       "hot_threshold": 4, "cold_gap": 22,
       "hot_hit_rate": 0.0, "cold_hit_rate": 0.0, "diff": 0.0,
@@ -69,6 +87,9 @@
       "parity_range": [4, 6],
       "size_range": [4, 6],
       "sum_range": [380, 420],
+      "draw_sum_mean": 809,
+      "draw_sum_std": 87,
+      "draw_sum_range": [722, 896],
       "segment_min": 5, "segment_per": 2.5,
       "segments": {"1": 2.5, "2": 2.6, "3": 2.5, "4": 2.6, "5": 2.4, "6": 2.4, "7": 2.5, "8": 2.5}
     },
@@ -82,7 +103,11 @@
     }
   },
   "pl5": {
-    "deep_freeze": { "threshold": 0.99, "false_kill_rate": 0.0, "enabled": true },
+    "deep_freeze": {
+      "threshold": 0.99, "enabled": false,
+      "false_kill_rate": 0.409, "exclusion_share": 0.003,
+      "reason": "v2 分层基线：测试集 40.9% vs 随机 41.0%，p=0.50，无信号；按位彩种正确基线=1-(9/10)^5"
+    },
     "hot_cold": { "enabled": false, "reason": "按位独立样本不足" },
     "structure": {
       "parity_global": "≠0:5/5:0",
@@ -96,7 +121,11 @@
     }
   },
   "qxc": {
-    "deep_freeze": { "threshold": 0.97, "false_kill_rate": 0.001, "enabled": true },
+    "deep_freeze": {
+      "threshold": 0.97, "enabled": false,
+      "false_kill_rate": 0.127, "exclusion_share": 0.023,
+      "reason": "v2 分层基线：测试集 12.7% vs 随机 14.0%，p=0.21，无信号；旧 p≈1e-14 为按位基线混算假象"
+    },
     "hot_cold": { "enabled": false, "reason": "按位独立样本不足" },
     "structure": {
       "front_parity_global": "≠0:6/6:0",
