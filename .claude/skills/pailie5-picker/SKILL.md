@@ -24,6 +24,13 @@ description: 排列5选号——三层漏斗：结构→形态→精选，按位
 
 ## 执行
 
+**Claude Code**（有 Workflow API）：
+
 ```
 Workflow({ scriptPath: ".claude/skills/pailie5-picker/scripts/workflow.js" })
 ```
+
+**其他工具**（Qoder / zcode / workbuddy 等，无 Workflow API）：直接读
+`scripts/workflow.js`，把 `phase()` / `agent(prompt, opts)` / `log()` 当作
+阶段标记 / 子代理调用 / 进度输出，按 `meta.phases` 顺序执行；`model` 只是档位建议，
+缺省用当前模型即可。API 映射见根目录 `AGENTS.md`「工作流的跨工具执行」。
