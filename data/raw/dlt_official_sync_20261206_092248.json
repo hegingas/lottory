@@ -1,0 +1,39 @@
+{
+  "fetched_at": "2026-12-06T09:22:48.366892+08:00",
+  "source": "sporttery.cn",
+  "draws": [
+    {
+      "lottery_type": "dlt",
+      "period_id": "2026137",
+      "front_1": "01",
+      "front_2": "06",
+      "front_3": "10",
+      "front_4": "17",
+      "front_5": "26",
+      "back_1": "02",
+      "back_2": "05"
+    },
+    {
+      "lottery_type": "dlt",
+      "period_id": "2026138",
+      "front_1": "05",
+      "front_2": "06",
+      "front_3": "08",
+      "front_4": "17",
+      "front_5": "19",
+      "back_1": "06",
+      "back_2": "08"
+    },
+    {
+      "lottery_type": "dlt",
+      "period_id": "2026139",
+      "front_1": "03",
+      "front_2": "13",
+      "front_3": "17",
+      "front_4": "29",
+      "front_5": "32",
+      "back_1": "04",
+      "back_2": "05"
+    }
+  ]
+}
