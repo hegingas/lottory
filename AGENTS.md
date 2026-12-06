@@ -22,15 +22,12 @@
 | Qoder | `.agents/skills/`——指向 `.claude/skills/` 的目录 junction，8 个 skill 全部注册 | 按 SKILL.md 阶段内联执行（无 Workflow API） |
 | zcode / workbuddy | 各自的指令目录（通常也读 `AGENTS.md`） | 同上 |
 
-> **Junction 说明**：`.agents/skills` 是 Windows 目录链接（`mklink /J`），指向
-> `.claude/skills`，让 Qoder 与 Claude Code 共用同一份 SKILL.md、不产生第二份副本
-> （`.gitignore` 已忽略 `.agents/`，链接不入库）。**新机器克隆后需重建**：
->
-> ```bat
-> mkdir .agents && cmd /c mklink /J .agents\skills .claude\skills
-> ```
->
-> 重建前 Qoder 列表里看不到这些 skill，agent 仍可直读 `.claude/skills/*/SKILL.md` 执行。
+> **Junction 说明**：`.agents/skills` 在本机是 Windows 目录链接（`mklink /J` →
+> `.claude/skills`），Qoder 靠它发现这 8 个 skill。git 穿透链接把内容当普通文件
+> 入库（与 `.claude/skills` 同 blob，对象库去重，不涨体积）。
+> **代价**：没有链接的机器上两份是独立副本、可能漂移——编辑一律认 `.claude/skills`
+> 为准；本机归一可重建链接：`cmd /c mklink /J .agents\skills .claude\skills`
+> （目录已存在时先 `rmdir /s /q` 删掉再建）。
 
 ## 工作流的跨工具执行
 
