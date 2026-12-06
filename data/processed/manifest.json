@@ -1480,9 +1480,9 @@
   ],
   "predictions": {
     "dlt": {
-      "last_period": "2026137",
-      "last_pred_time": "2026-11-29T16:16:19+08:00",
-      "total": 6,
+      "last_period": "2026140",
+      "last_pred_time": "2026-12-06T09:55:07+08:00",
+      "total": 7,
       "csv": "data/predictions/dlt_predictions.csv"
     },
     "kl8": {
@@ -1492,9 +1492,9 @@
       "csv": "data/predictions/kl8_predictions.csv"
     },
     "ssq": {
-      "last_period": "2026137",
-      "last_pred_time": "2026-11-29T16:34:11+08:00",
-      "total": 4,
+      "last_period": "2026140",
+      "last_pred_time": "2026-12-06T09:55:07+08:00",
+      "total": 5,
       "csv": "data/predictions/ssq_predictions.csv"
     }
   }
