@@ -38,3 +38,4 @@ Workflow({ scriptPath: ".claude/skills/shuangseqiu-picker/scripts/workflow.js" }
 `scripts/workflow.js`，把 `phase()` / `agent(prompt, opts)` / `log()` 当作
 阶段标记 / 子代理调用 / 进度输出，按 `meta.phases` 顺序执行；`model` 只是档位建议，
 缺省用当前模型即可。API 映射见根目录 `AGENTS.md`「工作流的跨工具执行」。
+> 终裁实际采纳的审查意见（哪注被谁翻案、为什么）见根目录 `AGENTS.md`「终裁改刀先例（2026140 首跑）」。
