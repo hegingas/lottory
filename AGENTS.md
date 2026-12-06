@@ -115,7 +115,6 @@ SSQ 红球最深 06=9/29=0.31，都不到历史最大×0.99）。「深冻只标
 | `data/raw/` | 原始抓取 / 回填存档（不可覆盖唯一原件） |
 | `scripts/` | 数据管线 / 回测 / 模拟器 / 复盘 |
 | `dashboard/` | 走势图前端 + `preprocess.py` 数据管线 |
-| `model/`、`docs/pcie-host-model/` | 无关独立子项目（PCIe Host 行为模型） |
 
 ## 数据约定
 

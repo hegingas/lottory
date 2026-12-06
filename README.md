@@ -163,15 +163,14 @@ Skill 触发
 │   ├── processed/       # 规范化 CSV 主数据 + manifest.json + schema.json
 │   ├── predictions/     # 预测归档 CSV（每期推荐号码，由 workflow 终裁写入）
 │   └── raw/             # 原始抓取/回填存档（不可覆盖唯一原件）
-├── docs/pcie-host-model/   # PCIe Host 行为模型文档（独立子项目）
 ├── history/             # 历史预测与委员会辩论日志
-├── model/               # PCIe Host 行为模型源码（SystemC TLM-2.0 + CMake）
 ├── scripts/             # 数据管线 / 回测 / 模拟器 / 复盘脚本
 ├── CLAUDE.md            # 项目规则
 └── README.md
 ```
 
-> `model/` 与 `docs/pcie-host-model/` 是**独立子项目**（PCIe EP 类 DUT 的 host 侧行为模型），与彩票选号无关，只是同仓存放。
+> 曾同仓存放的 PCIe Host 行为模型子项目（`model/` + `docs/pcie-host-model/`，SystemC TLM-2.0）
+> 与彩票选号无关，2026-12-06 移除；历史仍在 git 里，需要时 `git log --all --oneline -- model/` 可找回。
 
 ## 数据
 
