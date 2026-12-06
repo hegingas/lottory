@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- 本地面板无构建哈希, 改完 js/data 必须能立刻看到: 禁缓存, 否则浏览器吃旧副本 -->
+<meta http-equiv="Cache-Control" content="no-store">
 <title>彩票数据面板 · 霓虹大厅</title>
 <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js"></script>
 <style>
@@ -196,14 +198,17 @@ body {
 }
 
 /* ─── 首页彩种卡片 ─── */
+/* flex+center 而非 grid auto-fill: 5 张卡塞 3 列网格会留孤儿空位, 居中换行才不留洞 */
 .lottery-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 20px;
   padding-bottom: 40px;
 }
 .lottery-card {
   display: block; text-decoration: none; color: inherit;
+  flex: 0 1 320px; max-width: 420px;
   background: var(--bg-card); border-radius: var(--radius-md);
   padding: 28px 24px;
   border: 1px solid var(--glass-border);
@@ -405,6 +410,10 @@ body {
 .hc-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
 .hc-label { font-size: 12px; color: var(--text-dim); font-weight: 700; white-space: nowrap; width: 92px; flex-shrink: 0; }
 .hc-balls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.hc-text { font-size: 13px; color: var(--text-main); }
+.hc-text b { font-family: var(--font-mono, monospace); }
+.hc-note { font-size: 11px; color: var(--text-dim); margin-left: 6px; }
+.hc-era { margin-top: 4px; font-size: 12px; color: var(--text-dim); border-left: 2px solid var(--glass-border); padding-left: 10px; line-height: 1.6; }
 .hc-ball {
   position: relative;
   width: 32px; height: 32px; border-radius: 50%;
@@ -568,7 +577,7 @@ body {
     background: var(--nav-bg-solid); border-bottom: 1px solid var(--glass-border); padding: 12px; }
   .nav-links.open { display: flex; }
   .nav-toggle { display: block; }
-  .lottery-grid { grid-template-columns: 1fr; }
+  .lottery-card { flex-basis: 100%; max-width: none; }
   .stat-row { grid-template-columns: repeat(2, 1fr); }
   .hero { padding: 32px 0 24px; }
   .latest-bar { flex-direction: column; align-items: flex-start; }
@@ -681,11 +690,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const KEY = 'lottory-dash-theme';
   const btn = document.getElementById('theme-toggle');
 
-  const refreshCharts = () => {
+  const refreshView = () => {
     if (window.App && App.currentType && App.dataCache[App.currentType]) {
-      const meta = LOTTERY_META[App.currentType];
-      const color = Charts.colors[App.currentType];
-      Renderers.renderChart(App.currentType, App.dataCache[App.currentType], App.currentChartMode, meta, color);
+      // 整页重绘(非仅图表): ECharts 的轴/标题色在 setOption 时从 CSS 变量读取,
+      // 只重绘图表会漏掉其他主题相关元素, 曾留下亮色下的残留配色
+      Renderers.renderDetail(App.currentType, App.dataCache[App.currentType], App.currentChartMode);
     }
   };
 
@@ -693,7 +702,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.documentElement.dataset.theme = theme;
     btn.textContent = theme === 'light' ? '☀️' : '🌙';
     localStorage.setItem(KEY, theme);
-    refreshCharts();
+    refreshView();
   };
 
   btn.addEventListener('click', () => {

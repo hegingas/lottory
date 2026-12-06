@@ -4,7 +4,8 @@
 import csv
 import json
 import os
-from collections import defaultdict
+import statistics
+from collections import Counter, defaultdict
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -338,6 +339,38 @@ def process_lottery(key, config):
     if config.get("positional"):
         pos_freq = compute_positional_freq(draws, config, n=100)
 
+    # 伴随对(全历史共现 Top5)——工作流选号重度依赖, 面板此前没摆
+    pair_cnt = Counter()
+    for d in draws:
+        m = d["main"]
+        for i in range(len(m)):
+            for j in range(i + 1, len(m)):
+                pair_cnt[(min(m[i], m[j]), max(m[i], m[j]))] += 1
+    companion = [[f"{a:02d}-{b:02d}", c] for (a, b), c in pair_cnt.most_common(5)]
+
+    # 后区跟随率(近100期): 重复/邻号/跳号/同奇偶——蓝球/后区/特码跟随规律
+    follow = None
+    if config["sub_cols"]:
+        reps = adj = jmp = same = n = 0
+        for t in range(max(1, len(draws) - 100), len(draws)):
+            for a, b in zip(draws[t]["sub"], draws[t - 1]["sub"]):
+                n += 1
+                if a == b: reps += 1
+                if abs(a - b) == 1: adj += 1
+                if abs(a - b) == 2: jmp += 1
+                if (a % 2) == (b % 2): same += 1
+        follow = {"n": n,
+                  "repeat": round(reps / n * 100, 1) if n else 0.0,
+                  "adjacent": round(adj / n * 100, 1) if n else 0.0,
+                  "jump": round(jmp / n * 100, 1) if n else 0.0,
+                  "sameParity": round(same / n * 100, 1) if n else 0.0}
+
+    # 和值/跨度参考带(近50期 μ±1σ 与 μ)——漏斗锁的就是这些带, 图上得有
+    sums, spans = last50["sum"], last50["span"]
+    sum_mean = statistics.mean(sums) if sums else 0.0
+    sum_sigma = statistics.pstdev(sums) if sums else 0.0
+    span_mean = statistics.mean(spans) if spans else 0.0
+
     # 最新一期
     latest = draws[-1]
 
@@ -373,6 +406,11 @@ def process_lottery(key, config):
                 "hotSub": hot_sub, "coldSub": cold_sub,
             },
             "positionalFreq": pos_freq,
+            "companionPairs": companion,
+            "followRates": follow,
+            "sumBand": [round(sum_mean - sum_sigma), round(sum_mean + sum_sigma)],
+            "sumMean": round(sum_mean, 1),
+            "spanMean": round(span_mean, 1),
         },
     }
     return result

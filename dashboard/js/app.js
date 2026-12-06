@@ -6,7 +6,7 @@
 const App = {
   dataCache: {},
   currentType: null,
-  currentChartMode: 'comprehensive',
+  currentChartMode: '综合图',
 
   async init() {
     this.bindNav();
@@ -187,7 +187,7 @@ const LOTTERY_META = {
     chartModes: ['综合图', '奇偶', '大小', '质合', '012路', 'AC值', '连号', '重号', '区间', '遗漏', '遗漏榜', '频率'],
     zones: [[1, 12], [13, 24], [25, 35]], mid: 17, prime: true, positional: false },
   kl8: { name: '快乐八', mainRange: [1, 80], mainCount: 20, subRange: null, subCount: 0,
-    chartModes: ['综合图', '奇偶', '大小', '和值', '跨度', '区间', '遗漏', '遗漏榜', '频率'],
+    chartModes: ['综合图', '奇偶', '大小', '和值', '跨度', '区间', '连号', '重号', '遗漏', '遗漏榜', '频率'],
     zones: [[1, 20], [21, 40], [41, 60], [61, 80]], mid: 40, prime: false, positional: false },
   pl5: { name: '排列5', mainRange: [0, 9], mainCount: 5, subRange: null, subCount: 0,
     chartModes: ['综合图', '位频', '和值', '奇偶', '跨度', '遗漏', '遗漏榜', '频率'],

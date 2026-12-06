@@ -108,15 +108,14 @@ const Renderers = {
       return rows;
     };
 
-    const ballHtml = (r, i) => {
-      const f = r.freq;
-      const avg = Utils.avg(build('freq').map(x => x.freq));
-      const heat = f > avg * 1.15 ? 1 : f < avg * 0.85 ? -1 : 0;  // 1热 -1冷 0中
-      const base = heat === 1 ? '255,45,85' : heat === -1 ? '110,140,180' : '120,110,95';
-      const dark = heat === 1 ? '150,20,45' : heat === -1 ? '60,80,110' : '70,65,55';
-      const glow = heat === 1 ? 'rgba(255,45,85,0.45)' : heat === -1 ? 'rgba(110,140,180,0.35)' : 'rgba(120,110,95,0.25)';
-      const badge = heat === 1 ? '🔥' : heat === -1 ? '❄️' : '';
-      return `<span class="hc-ball" title="${Utils.fmtNum(r.n)} 出现${r.freq}次 · 当前遗漏${r.omit}期" style="--ball-color:rgb(${base});--ball-dark:rgb(${dark});--ball-glow:${glow}">${Utils.fmtNum(r.n)}<i>${r.freq}</i></span>`;
+    // 强调语言统一: 每行前 3 名染该行主色(热行粉/冷行钢蓝), 其余中性灰。
+    // 旧版按 avg*1.15/0.85 阈值判热冷, 主区频率分布太窄几乎永不触发 → 整行全灰无强调
+    const ballHtml = (r, accent) => {
+      const base = accent === 'hot' ? '255,45,85' : accent === 'cold' ? '110,140,180' : '120,110,95';
+      const dark = accent === 'hot' ? '150,20,45' : accent === 'cold' ? '60,80,110' : '70,65,55';
+      const glow = accent === 'hot' ? 'rgba(255,45,85,0.45)' : accent === 'cold' ? 'rgba(110,140,180,0.35)' : 'rgba(120,110,95,0.25)';
+      const badge = accent === 'hot' ? '🔥' : accent === 'cold' ? '❄️' : '';
+      return `<span class="hc-ball" title="${Utils.fmtNum(r.n)}${badge ? ' ' + badge : ''} 出现${r.freq}次 · 当前遗漏${r.omit}期" style="--ball-color:rgb(${base});--ball-dark:rgb(${dark});--ball-glow:${glow}">${Utils.fmtNum(r.n)}<i>${r.freq}</i></span>`;
     };
 
     const render = () => {
@@ -135,13 +134,23 @@ const Renderers = {
         </div>
         <div class="hc-row">
           <span class="hc-label">🔥 热号 TOP10</span>
-          <div class="hc-balls">${hot.map(ballHtml).join('')}</div>
+          <div class="hc-balls">${hot.map((r, i) => ballHtml(r, i < 3 ? 'hot' : null)).join('')}</div>
         </div>
         <div class="hc-row">
           <span class="hc-label">❄️ 冷号 TOP10</span>
-          <div class="hc-balls">${cold.map(ballHtml).join('')}</div>
+          <div class="hc-balls">${cold.map((r, i) => ballHtml(r, i < 3 ? 'cold' : null)).join('')}</div>
         </div>
       `;
+
+      if (data.stats.companionPairs && data.stats.companionPairs.length) {
+        html += `<div class="hc-row"><span class="hc-label">🔗 伴随对</span><div class="hc-text">${
+          data.stats.companionPairs.map(p => `${p[0]} <b>×${p[1]}</b>`).join(' · ')
+        }</div></div>`;
+      }
+      if (data.stats.followRates) {
+        const f = data.stats.followRates;
+        html += `<div class="hc-row"><span class="hc-label">🎯 后区跟随</span><div class="hc-text">重复 <b>${f.repeat}%</b> · 邻号 <b>${f.adjacent}%</b> · 跳号 <b>${f.jump}%</b> · 同奇偶 <b>${f.sameParity}%</b><span class="hc-note">（近${f.n}期转移）</span></div></div>`;
+      }
 
       if (meta.subRange && data.stats.frequency.sub) {
         const sFreq = data.stats.frequency.sub;
@@ -150,15 +159,12 @@ const Renderers = {
           sRows.push({ n, freq: sFreq[String(n)] || 0, omit: 0 });
         }
         sRows.sort((a, b) => b.freq - a.freq);
-        const sAvg = Utils.avg(sRows.map(x => x.freq));
-        const subBalls = sRows.map(r => {
-          const heat = r.freq > sAvg * 1.15 ? 1 : r.freq < sAvg * 0.85 ? -1 : 0;
-          const base = heat === 1 ? '255,45,85' : heat === -1 ? '110,140,180' : '120,110,95';
-          const dark = heat === 1 ? '150,20,45' : heat === -1 ? '60,80,110' : '70,65,55';
-          const glow = heat === 1 ? 'rgba(255,45,85,0.45)' : heat === -1 ? 'rgba(110,140,180,0.35)' : 'rgba(120,110,95,0.25)';
-          return `<span class="hc-ball" title="${Utils.fmtNum(r.n)} 出现${r.freq}次" style="--ball-color:rgb(${base});--ball-dark:rgb(${dark});--ball-glow:${glow}">${Utils.fmtNum(r.n)}<i>${r.freq}</i></span>`;
-        }).join('');
+        const subBalls = sRows.map((r, i) =>
+          ballHtml(r, i < 2 ? 'hot' : (i >= sRows.length - 2 ? 'cold' : null))).join('');
         html += `<div class="hc-row"><span class="hc-label">🎯 后区</span><div class="hc-balls">${subBalls}</div></div>`;
+      }
+      if (data.metadata.subEraFrom) {
+        html += `<div class="hc-era">后区统计仅含 period_id ≥ ${data.metadata.subEraFrom} 的新规则期（旧规则期后区值域 0–9，新规则 0–14）；前区频率为全历史 ${data.metadata.totalDraws} 期。混算两规则期会造出假冷号断崖。</div>`;
       }
 
       el.innerHTML = html;
@@ -270,12 +276,17 @@ const Renderers = {
     const t = Charts.themeColors;
     const axis = { axisLine: { lineStyle: { color: t.axis } }, axisTick: { show: false } };
     return {
-      title: { text: '综合走势 · 近50期', left: 'center', textStyle: { color: t.textLight, fontSize: 14 } },
+      // μ 值进标题而非 markLine 标签: markLine 标签 position 只认 start/middle/end,
+      // 'end' 会把长标签甩出右边缘裁掉
+      title: { text: stats.sumBand
+        ? `综合走势 · 近50期（和值 μ=${stats.sumMean} ±${(stats.sumBand[1] - stats.sumMean).toFixed(1)} · 跨度 μ=${stats.spanMean}）`
+        : '综合走势 · 近50期',
+        left: 'center', textStyle: { color: t.textLight, fontSize: 14 } },
       tooltip: Charts.sharedTooltip(),
       grid: [
-        { left: 50, right: 30, top: 50, height: 100 },
-        { left: 50, right: 30, top: '50%', height: 100 },
-        { left: 50, right: 30, top: '70%', height: 100, bottom: 30 },
+        { left: 64, right: 74, top: 50, height: 100 },
+        { left: 64, right: 74, top: '50%', height: 100 },
+        { left: 64, right: 74, top: '70%', height: 100, bottom: 30 },
       ],
       xAxis: [
         { type: 'category', data: periods, gridIndex: 0, axisLabel: { show: false }, ...axis },
@@ -283,13 +294,29 @@ const Renderers = {
         { type: 'category', data: periods, gridIndex: 2, axisLabel: { rotate: 45, fontSize: 9, color: t.text, formatter: v => v.slice(-3) }, ...axis },
       ],
       yAxis: [
-        { type: 'value', gridIndex: 0, name: '和值', splitLine: { lineStyle: { color: t.split } }, axisLabel: { color: t.text, fontSize: 10 }, nameTextStyle: { color: t.text, fontSize: 11 } },
-        { type: 'value', gridIndex: 1, name: '跨度', splitLine: { lineStyle: { color: t.split } }, axisLabel: { color: t.text, fontSize: 10 }, nameTextStyle: { color: t.text, fontSize: 11 } },
-        { type: 'value', gridIndex: 2, name: '连号', splitLine: { lineStyle: { color: t.split } }, axisLabel: { color: t.text, fontSize: 10 }, nameTextStyle: { color: t.text, fontSize: 11 } },
+        { type: 'value', gridIndex: 0, name: '和值', splitLine: { lineStyle: { color: t.split } }, axisLabel: { color: t.text, fontSize: 10 },
+          nameLocation: 'middle', nameRotate: 90, nameGap: 44, nameTextStyle: { color: t.text, fontSize: 11, align: 'center', verticalAlign: 'middle' } },
+        { type: 'value', gridIndex: 1, name: '跨度', splitLine: { lineStyle: { color: t.split } }, axisLabel: { color: t.text, fontSize: 10 },
+          nameLocation: 'middle', nameRotate: 90, nameGap: 44, nameTextStyle: { color: t.text, fontSize: 11, align: 'center', verticalAlign: 'middle' } },
+        { type: 'value', gridIndex: 2, name: '连号', splitLine: { lineStyle: { color: t.split } }, axisLabel: { color: t.text, fontSize: 10 },
+          nameLocation: 'middle', nameRotate: 90, nameGap: 44, nameTextStyle: { color: t.text, fontSize: 11, align: 'center', verticalAlign: 'middle' } },
       ],
       series: [
-        { name: '和值', type: 'line', data: stats.last50.sum, xAxisIndex: 0, yAxisIndex: 0, lineStyle: { color: color.main, width: 2, shadowBlur: 8, shadowColor: color.main + '60' }, itemStyle: { color: color.main }, symbol: 'circle', symbolSize: 4 },
-        { name: '跨度', type: 'line', data: stats.last50.span, xAxisIndex: 1, yAxisIndex: 1, lineStyle: { color: color.sub, width: 2, shadowBlur: 8, shadowColor: color.sub + '60' }, itemStyle: { color: color.sub }, symbol: 'circle', symbolSize: 4 },
+        { name: '和值', type: 'line', data: stats.last50.sum, xAxisIndex: 0, yAxisIndex: 0, lineStyle: { color: color.main, width: 2, shadowBlur: 8, shadowColor: color.main + '60' }, itemStyle: { color: color.main }, symbol: 'circle', symbolSize: 4,
+          ...(stats.sumBand ? {
+            // 漏斗锁的就是 μ±1σ 带, 图上画出来才看得见「越界」
+            markArea: { silent: true, itemStyle: { color: color.main + '16' },
+              data: [[{ yAxis: stats.sumBand[0] }, { yAxis: stats.sumBand[1] }]] },
+            markLine: { silent: true, symbol: 'none', lineStyle: { color: color.main, type: 'dashed', width: 1 },
+              label: { show: false },
+              data: [{ yAxis: stats.sumMean }] },
+          } : {}) },
+        { name: '跨度', type: 'line', data: stats.last50.span, xAxisIndex: 1, yAxisIndex: 1, lineStyle: { color: color.sub, width: 2, shadowBlur: 8, shadowColor: color.sub + '60' }, itemStyle: { color: color.sub }, symbol: 'circle', symbolSize: 4,
+          ...(stats.spanMean != null ? {
+            markLine: { silent: true, symbol: 'none', lineStyle: { color: color.sub, type: 'dashed', width: 1 },
+              label: { show: false },
+              data: [{ yAxis: stats.spanMean }] },
+          } : {}) },
         { name: '连号', type: 'bar', data: stats.last50.consecutive, xAxisIndex: 2, yAxisIndex: 2, itemStyle: { color: color.light, borderRadius: [4, 4, 0, 0] } },
       ],
     };

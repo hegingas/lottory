@@ -54,7 +54,7 @@ const Charts = {
 
   /** 共享 grid */
   sharedGrid(extra = {}) {
-    return { left: 52, right: 24, top: 55, bottom: extra.bottom || 65, ...extra };
+    return { left: 52, right: 74, top: 55, bottom: extra.bottom || 65, ...extra };
   },
 
   /** 共享 tooltip */
