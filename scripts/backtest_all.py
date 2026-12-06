@@ -122,18 +122,30 @@ def sig(p):
 
 # ═══════════════════════════════ 深冻 / 热冷统计 ═══════════════════════════════
 
+def ever_seen(appear, xp):
+    """[T, M] 号码格在期 t 及之前是否至少出现过一次。
+
+    遗漏史要等首次出现后才成立;此前该格的 cg/mg 只是「序号本身」,
+    判深冻会把它误当成「冻了很久的号」。七星彩 2020-10 换规则后后区从
+    0–9 扩到 0–14,新扩出的 5 格在旧规则期结构性不可开出,靠此掩码排除。
+    """
+    import numpy as np
+    a = appear.get() if hasattr(appear, "get") else np.asarray(appear)
+    return xp.asarray(np.cumsum(a, axis=0) > 0)
+
+
 def freeze_stats(cfg, cg_m, mg_m, appear_m, cg_s, mg_s, appear_s, gt, s, e, xp):
     """深冻排除统计:[s, e) 期累计被杀与误杀,主/副区分开返回。
 
     返回 (主区被杀, 主区误杀, 副区被杀, 副区误杀)。
     """
-    frozen = cg_m > mg_m * gt
+    frozen = (cg_m > mg_m * gt) & ever_seen(appear_m, xp)
     seg = frozen[s:e]
     km = int(seg.sum())
     hm = int((seg & appear_m[s:e]).sum())
     ks = hs = 0
     if cfg["sub"] is not None:
-        fs = cg_s > mg_s * gt
+        fs = (cg_s > mg_s * gt) & ever_seen(appear_s, xp)
         segs = fs[s:e]
         ks = int(segs.sum())
         hs = int((segs & appear_s[s:e]).sum())

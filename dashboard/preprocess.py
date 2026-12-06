@@ -53,6 +53,9 @@ LOTTERY_CONFIG = {
         "sub_cols": ["special"],
         "csv": "qxc_draws.csv",
         "positional": True,
+        # 2020-10 换规则: 后区 special 值域从 0–9 扩到 0–14。
+        # 该期之前的旧规则期里 10–14 结构性不存在, 混入全历史会造出 5 倍「冷号」断崖。
+        "sub_era_from": "20100",
     },
 }
 
@@ -291,23 +294,31 @@ def process_lottery(key, config):
     draws = read_csv(csv_path, config)
     print(f"    → {len(draws)} 期 ({draws[0]['period']} ~ {draws[-1]['period']})")
 
+    # 后区统计口径: era 边界之前的期里部分后区格结构性不存在, 不能混入全历史
+    era_from = config.get("sub_era_from")
+    sub_draws = ([d for d in draws if int(d["period"]) >= int(era_from)]
+                 if era_from else draws)
+    if era_from:
+        print(f"    → 后区统计口径: 仅 period_id >= {era_from} 的 {len(sub_draws)} 期"
+              f"(前 {len(draws) - len(sub_draws)} 期为旧规则, 后区 10–14 不存在)")
+
     # 频率
     freq_main = compute_frequency(draws, config["main_range"])
     freq_sub = {}
     if config["sub_range"]:
-        freq_sub = compute_frequency(draws, config["sub_range"], is_sub=True)
+        freq_sub = compute_frequency(sub_draws, config["sub_range"], is_sub=True)
 
-    # 遗漏
+    # 遗漏(当前遗漏 = 距上次开出多少期, 全历史口径不受 era 影响)
     omission_main = compute_omission(draws, config["main_range"])
     omission_sub = {}
     if config["sub_range"]:
         omission_sub = compute_omission(draws, config["sub_range"], is_sub=True)
 
-    # 最大遗漏
+    # 最大遗漏(历史口径受 era 影响: 旧规则期后区 10–14 从未出现 → 虚假巨大遗漏)
     max_omit_main = compute_max_omission(draws, config["main_range"])
     max_omit_sub = {}
     if config["sub_range"]:
-        max_omit_sub = compute_max_omission(draws, config["sub_range"], is_sub=True)
+        max_omit_sub = compute_max_omission(sub_draws, config["sub_range"], is_sub=True)
 
     # 最近 50 期统计
     last50 = compute_last_n_stats(draws, config, n=50)
@@ -342,6 +353,7 @@ def process_lottery(key, config):
             "subRange": config["sub_range"],
             "subCount": config["sub_count"],
             "positional": config.get("positional", False),
+            "subEraFrom": era_from,   # null = 后区统计用全历史; 非 null = 仅该期及之后
         },
         "latest": {
             "period": latest["period"],
