@@ -12,5 +12,9 @@ venv/
 src/lottery.egg-info/
 *.egg-info/
 
+# Qoder skill 发现目录(.agents/skills 是指向 .claude/skills 的 junction,
+# 内容同一份文件, 不重复入库; 新机器克隆后需重建, 见 AGENTS.md)
+.agents/
+
 # Database (large binary, regenerated from CSV)
 data/lottery.db
