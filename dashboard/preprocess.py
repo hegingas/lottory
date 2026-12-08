@@ -54,9 +54,11 @@ LOTTERY_CONFIG = {
         "sub_cols": ["special"],
         "csv": "qxc_draws.csv",
         "positional": True,
-        # 2020-10 换规则: 后区 special 值域从 0–9 扩到 0–14。
-        # 该期之前的旧规则期里 10–14 结构性不存在, 混入全历史会造出 5 倍「冷号」断崖。
-        "sub_era_from": "20100",
+        # 换规则: 后区 special 值域从 0–9 扩到 0–14。旧规则期里 10–14 结构性
+        # 不存在, 混入会造出 5 倍「冷号」断崖。分界 20101 = 首个 special>9 的期。
+        # 2026-12-08 起 CSV 已由 _trim_qxc_old_rule.py 裁到只含新规则期, 这道
+        # 过滤当下是 no-op; 留着当边界文档 + 防线。比较前一律 int()(期号 5 位 YYNNN)。
+        "sub_era_from": "20101",
     },
 }
 

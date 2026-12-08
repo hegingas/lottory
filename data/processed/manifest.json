@@ -7,11 +7,11 @@
       "lottery_type": "dlt",
       "output": "data/processed/dlt_draws.csv",
       "source": "maintained_processed_csv",
-      "rows_out": 2957,
+      "rows_out": 2958,
       "rows_in": 2856,
       "excluded": [],
       "period_id_min": 2007001,
-      "period_id_max": "2026139",
+      "period_id_max": 2026140,
       "supplement": {
         "zhcw_sync_20260714": {
           "action": "normalized all period_id to 7-digit YYYYNNN, front/back to 2-digit, deduplicated, sorted",
@@ -152,6 +152,14 @@
           ],
           "source_note": "sporttery.cn 官方API自动同步 2026-12-06",
           "official_verify": "已与官方API数据核对"
+        },
+        "official_sync_20261208": {
+          "rows_added": 1,
+          "period_ids": [
+            "2026140"
+          ],
+          "source_note": "sporttery.cn 官方API自动同步 2026-12-08",
+          "official_verify": "已与官方API数据核对"
         }
       },
       "fixes": {
@@ -182,11 +190,11 @@
       "lottery_type": "ssq",
       "output": "data/processed/ssq_draws.csv",
       "source": "maintained_processed_csv",
-      "rows_out": 3536,
+      "rows_out": 3537,
       "rows_in": 3438,
       "excluded": [],
       "period_id_min": 2003001,
-      "period_id_max": "2026139",
+      "period_id_max": 2026140,
       "supplement": {
         "rows_added": 17,
         "period_ids": [
@@ -351,6 +359,14 @@
           ],
           "source_note": "cwl.gov.cn 官方API自动同步 2026-12-06",
           "official_verify": "已与官方API数据核对"
+        },
+        "official_sync_20261208": {
+          "rows_added": 1,
+          "period_ids": [
+            "2026140"
+          ],
+          "source_note": "cwl.gov.cn 官方API自动同步 2026-12-08",
+          "official_verify": "已与官方API数据核对"
         }
       },
       "fixes": {
@@ -369,9 +385,9 @@
       "lottery_type": "kl8",
       "output": "data/processed/kl8_draws.csv",
       "source": "user_screenshots_917500.cn_batch_2026-05-01",
-      "rows_out": 2146,
-      "period_id_min": 2020012,
-      "period_id_max": "2026325",
+      "rows_out": 2148,
+      "period_id_min": 2020001,
+      "period_id_max": 2026327,
       "generated_at": "2026-06-06T14:36:20+08:00",
       "note": "第三方页面截图录入+websearch采集，建议与福彩官方公告抽样核对",
       "supplement": {
@@ -672,6 +688,15 @@
             "2026325"
           ],
           "source_note": "cwl.gov.cn 官方API自动同步 2026-12-06",
+          "official_verify": "已与官方API数据核对"
+        },
+        "official_sync_20261208": {
+          "rows_added": 2,
+          "period_ids": [
+            "2026326",
+            "2026327"
+          ],
+          "source_note": "cwl.gov.cn 官方API自动同步 2026-12-08",
           "official_verify": "已与官方API数据核对"
         }
       },
@@ -991,9 +1016,9 @@
       "lottery_type": "pl5",
       "output": "data/processed/pl5_draws.csv",
       "source": "user_screenshots_pailie5_batch_2026-05-01",
-      "rows_out": 7800,
-      "period_id_min": 4001,
-      "period_id_max": "2026325",
+      "rows_out": 7802,
+      "period_id_min": 2004001,
+      "period_id_max": 2026327,
       "generated_at": "2026-06-06T14:29:44+08:00",
       "note": "第三方页面截图录入，建议与体彩官方公告抽样核对",
       "supplement": {
@@ -1268,6 +1293,15 @@
           ],
           "source_note": "sporttery.cn 官方API自动同步 2026-12-06",
           "official_verify": "已与官方API数据核对"
+        },
+        "official_sync_20261208": {
+          "rows_added": 2,
+          "period_ids": [
+            "2026326",
+            "2026327"
+          ],
+          "source_note": "sporttery.cn 官方API自动同步 2026-12-08",
+          "official_verify": "已与官方API数据核对"
         }
       },
       "fixes": {
@@ -1304,11 +1338,11 @@
       "lottery_type": "qxc",
       "output": "data/processed/qxc_draws.csv",
       "source": "official_sporttery_full_backfill_2026-12-06",
-      "rows_out": 3423,
-      "period_id_min": "04101",
-      "period_id_max": "26139",
-      "generated_at": "2026-12-06T09:29:29.799175+08:00",
-      "note": "体彩官方源 webapi.sporttery.cn/gameNo=04 全量回填; 字段口径: 前区 6 位(d1–d6, 0–9) + 后区 1 位(special); 期号为 5 位 YYNNN(保留前导零); 规则分界: period_id < 2020100 时 special 值域为 0–9(旧版七星彩), >= 2020100 为 0–14(2020-10 新版)",
+      "rows_out": 927,
+      "period_id_min": "20101",
+      "period_id_max": "26140",
+      "generated_at": "2026-12-08T16:44:26.754366+08:00",
+      "note": "体彩官方源 webapi.sporttery.cn/gameNo=04; 期号 5 位 YYNNN(保留前导零); 字段: 前区 6 位(d1–d6, 0–9) + 后区 1 位(special, 0–14); 仅存新规则期(period_id >= 20101); 旧规则期 2497 期已裁, 整份备份在 data/raw\\qxc_draws_pre_era_trim_20261208_164426.csv",
       "supplement": {
         "recent_append": {
           "rows_added": 843,
@@ -1462,6 +1496,27 @@
           "new_rule_rows": 0,
           "source_note": "webapi.sporttery.cn gameNo=04 全量拉取, 补齐 2026-05-01 trim_lt_20100 裁掉的早期历史",
           "official_verify": "来源即官方源, 与 verify_lottery_data.py 逐期交叉核对"
+        },
+        "official_sync_20261208": {
+          "rows_added": 1,
+          "period_ids": [
+            "26140"
+          ],
+          "source_note": "sporttery.cn 官方API自动同步 2026-12-08",
+          "official_verify": "已与官方API数据核对"
+        },
+        "era_trim_20261208": {
+          "rows_removed": 2497,
+          "rows_remaining": 927,
+          "removed_range": [
+            "04101",
+            "20100"
+          ],
+          "rule_change_pid": 20101,
+          "reason": "旧规则期后区 10–14 结构性不可开出, 混入会造出假冷号断崖; 用户决定 processed 只留新版",
+          "backup_csv": "data/raw\\qxc_draws_pre_era_trim_20261208_164426.csv",
+          "backup_sha256": "209968d73e89388c4620c2d5aca9c645ae317957d20918ed918bd0b939c7ac31",
+          "recover": "cp data/raw\\qxc_draws_pre_era_trim_20261208_164426.csv data/processed/qxc_draws.csv  (或 git checkout HEAD -- data/processed/qxc_draws.csv 回滚到裁剪前)"
         }
       },
       "fixes": {
@@ -1492,9 +1547,9 @@
       "csv": "data/predictions/kl8_predictions.csv"
     },
     "ssq": {
-      "last_period": "2026140",
-      "last_pred_time": "2026-12-06T09:55:07+08:00",
-      "total": 5,
+      "last_period": "2026141",
+      "last_pred_time": "2026-12-08T15:37:19+08:00",
+      "total": 6,
       "csv": "data/predictions/ssq_predictions.csv"
     }
   }

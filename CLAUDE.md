@@ -66,7 +66,7 @@
 
 - processed CSV 不含开奖日期列，仅 `lottery_type` + `period_id` + 号码列
 - 写入数据前校验：号码区间、去重、期号单调性
-- **七星彩规则分界**：`period_id < 2020100` 为旧版 7 位定位（`special` 值域 0–9），`>= 2020100` 为 2020-10 新版「前 6 位 + 后区 0–14」。两个规则期同列共存，**后区分析须注意 era 边界**（尤其遗漏/深冻类指标，旧规则期后区 10–14 结构性不可开出）；主区 6 位（0–9）两期口径一致，不受影响
+- **七星彩规则分界**：`period_id < 20101` 为旧版（`special` 值域 0–9），`>= 20101` 为 2020 年新版「前 6 位 + 后区 0–14」。分界取实测值——20101 = 2020 年第 101 期，是首个 `special>9` 的期（20100 的 special=7 仍属旧规则）。常数单一事实源 = `scripts/verify_lottery_data.py:QXC_ERA_PID`。**processed CSV 只存新规则期**（927 期）：旧规则期 2497 期已由 `scripts/_trim_qxc_old_rule.py` 裁掉、整份备份在 `data/raw/qxc_draws_pre_era_trim_*.csv`，`backfill_qxc_history.py` 带 era 闸不会灌回来，所以后区统计天然是新规则口径。主区 6 位（0–9）两期口径一致。期号是 5 位 YYNNN，比较前一律 `int()`
 - API Key / Cookie 放环境变量或 `.env`（已 `.gitignore`），禁止写入仓库明文
 - 来源优先级：官方渠道 > 用户提供的可追溯文件 > 第三方交叉验证
 

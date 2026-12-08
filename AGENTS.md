@@ -61,8 +61,20 @@
 | 排列5 | 5 位，0–9 | 无 | 每位独立，允许重复 |
 | 七星彩 | 前区 6 位，0–9 | 后区 1 位，0–14 | 按位匹配，允许重复 |
 
-**七星彩规则分界**：`period_id < 2020100` 为旧版 7 位定位（后区 0–9），`>= 2020100`
-为 2020-10 新版（后区 0–14）。两期同列共存，**后区统计只算新规则期**。
+**七星彩规则分界**：`period_id < 20101` 为旧版（后区 `special` 0–9），`>= 20101`
+为 2020 年新版（后区 0–14）。分界值是**实测**的：20101 = 2020 年第 101 期，是首个
+`special>9` 的期，20100 的 `special=7` 仍属旧规则。
+
+常数**单一事实源** = `scripts/verify_lottery_data.py` 的 `QXC_ERA_PID`，`backfill` /
+`_trim` 都从这里导入，别在别处再写一份——曾写成 7 位形状的 `2020100`，int 比较恒为假、
+字符串比较只碰巧命中 894 期，错标 34 期 era。
+
+**processed CSV 只存新规则期**（927 期，`20101`~`26140`）：旧规则期 2497 期
+（`04101`~`20100`）由 `scripts/_trim_qxc_old_rule.py` 于 2026-12-08 裁掉，整份备份在
+`data/raw/qxc_draws_pre_era_trim_*.csv`（sha256 记在 manifest `supplement.era_trim_20261208`）。
+`backfill_qxc_history.py` 带 era 闸，不会把旧数据灌回来。回测与面板因此**天然只跑新版**，
+不再需要按 era 过滤后区统计（`preprocess.py` 的 `sub_era_from` 保留作边界文档 + 防线）。
+QXC 期号是 5 位 YYNNN，比较前一律 `int()`。
 
 ## 选号方式
 
@@ -131,7 +143,8 @@ SSQ 红球最深 06=9/29=0.31，都不到历史最大×0.99）。「深冻只标
 |------|------|
 | `scripts/sync_all_official.py` | 增量同步：官方 API 补缺失期号，只增不改已有行 |
 | `scripts/verify_lottery_data.py` | 交叉验证：官方源全量逐期逐字段对比 |
-| `scripts/backfill_qxc_history.py` | 七星彩早期历史回填（`--dry-run` 先看缺口） |
+| `scripts/backfill_qxc_history.py` | 七星彩新规则期回填（带 era 闸，`--dry-run` 先看缺口） |
+| `scripts/_trim_qxc_old_rule.py` | 一次性：裁掉七星彩旧规则期，先备份到 `data/raw/` 再落 manifest（`--dry-run` 先看） |
 | `scripts/backtest_all.py` | 五彩种全量回测（深冻 / 热冷 / 结构分层） |
 | `scripts/backtest_indicators.py` | 18 指标全量回测 |
 | `scripts/backtest_funnel.py` | 双色球漏斗方案对比 |

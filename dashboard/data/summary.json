@@ -1,128 +1,128 @@
 {
-  "generatedAt": "2026-12-06T10:19:02.334436+08:00",
+  "generatedAt": "2026-12-08T16:46:29.857498+08:00",
   "types": {
     "ssq": {
       "name": "双色球",
-      "totalDraws": 3536,
-      "latestPeriod": "2026139",
+      "totalDraws": 3537,
+      "latestPeriod": "2026140",
       "latestDraw": {
-        "period": "2026139",
+        "period": "2026140",
         "main": [
-          2,
-          8,
-          15,
-          16,
-          23,
-          32
+          1,
+          6,
+          7,
+          10,
+          12,
+          18
         ],
         "sub": [
-          3
+          2
         ]
       },
       "periodRange": [
         "2003001",
-        "2026139"
+        "2026140"
       ]
     },
     "dlt": {
       "name": "大乐透",
-      "totalDraws": 2957,
-      "latestPeriod": "2026139",
+      "totalDraws": 2958,
+      "latestPeriod": "2026140",
       "latestDraw": {
-        "period": "2026139",
+        "period": "2026140",
         "main": [
-          3,
-          13,
-          17,
-          29,
-          32
+          2,
+          4,
+          12,
+          18,
+          27
         ],
         "sub": [
-          4,
-          5
+          5,
+          12
         ]
       },
       "periodRange": [
         "2007001",
-        "2026139"
+        "2026140"
       ]
     },
     "kl8": {
       "name": "快乐八",
-      "totalDraws": 2146,
-      "latestPeriod": "2026325",
+      "totalDraws": 2148,
+      "latestPeriod": "2026327",
       "latestDraw": {
-        "period": "2026325",
+        "period": "2026327",
         "main": [
-          1,
-          5,
-          8,
-          9,
-          10,
-          11,
-          13,
-          22,
+          7,
+          12,
+          14,
+          20,
           23,
+          26,
           27,
           29,
           38,
-          44,
-          45,
-          48,
-          49,
-          72,
-          73,
-          74,
-          76
+          50,
+          52,
+          54,
+          57,
+          58,
+          59,
+          66,
+          70,
+          75,
+          76,
+          77
         ],
         "sub": []
       },
       "periodRange": [
         "2020001",
-        "2026325"
+        "2026327"
       ]
     },
     "pl5": {
       "name": "排列5",
-      "totalDraws": 7800,
-      "latestPeriod": "2026325",
+      "totalDraws": 7802,
+      "latestPeriod": "2026327",
       "latestDraw": {
-        "period": "2026325",
+        "period": "2026327",
         "main": [
-          5,
-          3,
-          2,
-          5,
-          4
+          9,
+          7,
+          0,
+          1,
+          1
         ],
         "sub": []
       },
       "periodRange": [
         "2004001",
-        "2026325"
+        "2026327"
       ]
     },
     "qxc": {
       "name": "七星彩",
-      "totalDraws": 3423,
-      "latestPeriod": "26139",
+      "totalDraws": 927,
+      "latestPeriod": "26140",
       "latestDraw": {
-        "period": "26139",
+        "period": "26140",
         "main": [
-          4,
-          1,
+          3,
+          0,
           6,
           2,
-          2,
+          0,
           1
         ],
         "sub": [
-          7
+          1
         ]
       },
       "periodRange": [
-        "04101",
-        "26139"
+        "20101",
+        "26140"
       ]
     }
   }

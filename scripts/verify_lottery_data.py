@@ -41,6 +41,13 @@ LOCAL_CSV = {
     "QXC": "data/processed/qxc_draws.csv",
 }
 
+# ── 七星彩 era 分界（单一事实源，backfill / trim / verify 共用）──
+# 后区 special 值域从 0–9 扩到 0–14 的分界期 = 20101（2020 年第 101 期，首个 special>9）。
+# QXC 期号是 5 位 YYNNN（官方 7 位口径 = "20" + YYNNN），所以这里必须是 5 位整数——
+# 曾写成 7 位形状的 "2020100"：int 比较恒为假、字符串比较只碰巧命中 894 期。
+# processed CSV 只存新规则期（旧规则期由 _trim_qxc_old_rule.py 裁掉，备份在 data/raw/）。
+QXC_ERA_PID = 20101
+
 def fetch(url, timeout=30):
     req = urllib.request.Request(url, headers=UA)
     return urllib.request.urlopen(req, timeout=timeout, context=ctx).read().decode("utf-8", errors="replace")
@@ -181,6 +188,13 @@ def main():
             print(f"  ... 共 {len(diffs)} 期")
         # 本地缺失期(官方有本地没有)
         missing = sorted(set(remote) - set(local))
+        if game == "QXC" and missing:
+            # 旧规则期是有意裁掉的(processed 只存新规则), 不算缺口
+            old_rule = [p for p in missing if int(p[2:]) < QXC_ERA_PID]
+            missing = [p for p in missing if int(p[2:]) >= QXC_ERA_PID]
+            if old_rule:
+                print(f"旧规则期(有意裁掉, 不计缺口): {len(old_rule)} 期, "
+                      f"范围 {old_rule[0]}~{old_rule[-1]}")
         if missing:
             print(f"本地缺失(官方有): {len(missing)} 期, 范围 {missing[0]}~{missing[-1]}")
         # 保存官方数据

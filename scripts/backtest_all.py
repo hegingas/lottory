@@ -59,7 +59,7 @@ CFG = {
         "kl8": False, "pos": True,
     },
     "QXC": {
-        "csv": "data/processed/qxc_draws.csv",
+        "csv": "data/processed/qxc_draws.csv",   # 仅新规则期(era >= 20101); 旧规则期已裁, 后区统计天然是新规则口径
         "main": (0,9), "main_pick": 6, "main_cols": ["d1","d2","d3","d4","d5","d6"],
         "sub": (0,14), "sub_pick": 1, "sub_cols": ["special"],
         "size_split": 5, "primes": {2,3,5,7},
@@ -126,8 +126,10 @@ def ever_seen(appear, xp):
     """[T, M] 号码格在期 t 及之前是否至少出现过一次。
 
     遗漏史要等首次出现后才成立;此前该格的 cg/mg 只是「序号本身」,
-    判深冻会把它误当成「冻了很久的号」。七星彩 2020-10 换规则后后区从
-    0–9 扩到 0–14,新扩出的 5 格在旧规则期结构性不可开出,靠此掩码排除。
+    判深冻会把它误当成「冻了很久的号」。七星彩曾因此产生假显著:旧规则期
+    (后区 0–9)里 10–14 五格结构性不可开出,却被当成深冻号,测出 p=8e-164。
+    2026-12-08 起 processed 已裁掉旧规则期(见 _trim_qxc_old_rule.py),
+    掩码作为通用防线保留。
     """
     import numpy as np
     a = appear.get() if hasattr(appear, "get") else np.asarray(appear)
