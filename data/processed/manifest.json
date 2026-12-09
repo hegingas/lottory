@@ -190,11 +190,11 @@
       "lottery_type": "ssq",
       "output": "data/processed/ssq_draws.csv",
       "source": "maintained_processed_csv",
-      "rows_out": 3537,
+      "rows_out": 3538,
       "rows_in": 3438,
       "excluded": [],
       "period_id_min": 2003001,
-      "period_id_max": 2026140,
+      "period_id_max": "2026141",
       "supplement": {
         "rows_added": 17,
         "period_ids": [
@@ -367,6 +367,14 @@
           ],
           "source_note": "cwl.gov.cn 官方API自动同步 2026-12-08",
           "official_verify": "已与官方API数据核对"
+        },
+        "official_sync_20261209": {
+          "rows_added": 1,
+          "period_ids": [
+            "2026141"
+          ],
+          "source_note": "cwl.gov.cn 官方API自动同步 2026-12-09",
+          "official_verify": "已与官方API数据核对"
         }
       },
       "fixes": {
@@ -385,9 +393,9 @@
       "lottery_type": "kl8",
       "output": "data/processed/kl8_draws.csv",
       "source": "user_screenshots_917500.cn_batch_2026-05-01",
-      "rows_out": 2148,
+      "rows_out": 2149,
       "period_id_min": 2020001,
-      "period_id_max": 2026327,
+      "period_id_max": "2026328",
       "generated_at": "2026-06-06T14:36:20+08:00",
       "note": "第三方页面截图录入+websearch采集，建议与福彩官方公告抽样核对",
       "supplement": {
@@ -697,6 +705,14 @@
             "2026327"
           ],
           "source_note": "cwl.gov.cn 官方API自动同步 2026-12-08",
+          "official_verify": "已与官方API数据核对"
+        },
+        "official_sync_20261209": {
+          "rows_added": 1,
+          "period_ids": [
+            "2026328"
+          ],
+          "source_note": "cwl.gov.cn 官方API自动同步 2026-12-09",
           "official_verify": "已与官方API数据核对"
         }
       },
@@ -1016,9 +1032,9 @@
       "lottery_type": "pl5",
       "output": "data/processed/pl5_draws.csv",
       "source": "user_screenshots_pailie5_batch_2026-05-01",
-      "rows_out": 7802,
+      "rows_out": 7803,
       "period_id_min": 2004001,
-      "period_id_max": 2026327,
+      "period_id_max": "2026328",
       "generated_at": "2026-06-06T14:29:44+08:00",
       "note": "第三方页面截图录入，建议与体彩官方公告抽样核对",
       "supplement": {
@@ -1302,6 +1318,14 @@
           ],
           "source_note": "sporttery.cn 官方API自动同步 2026-12-08",
           "official_verify": "已与官方API数据核对"
+        },
+        "official_sync_20261209": {
+          "rows_added": 1,
+          "period_ids": [
+            "2026328"
+          ],
+          "source_note": "sporttery.cn 官方API自动同步 2026-12-09",
+          "official_verify": "已与官方API数据核对"
         }
       },
       "fixes": {
@@ -1338,9 +1362,9 @@
       "lottery_type": "qxc",
       "output": "data/processed/qxc_draws.csv",
       "source": "official_sporttery_full_backfill_2026-12-06",
-      "rows_out": 927,
+      "rows_out": 928,
       "period_id_min": "20101",
-      "period_id_max": "26140",
+      "period_id_max": "26141",
       "generated_at": "2026-12-08T16:44:26.754366+08:00",
       "note": "体彩官方源 webapi.sporttery.cn/gameNo=04; 期号 5 位 YYNNN(保留前导零); 字段: 前区 6 位(d1–d6, 0–9) + 后区 1 位(special, 0–14); 仅存新规则期(period_id >= 20101); 旧规则期 2497 期已裁, 整份备份在 data/raw\\qxc_draws_pre_era_trim_20261208_164426.csv",
       "supplement": {
@@ -1517,6 +1541,14 @@
           "backup_csv": "data/raw\\qxc_draws_pre_era_trim_20261208_164426.csv",
           "backup_sha256": "209968d73e89388c4620c2d5aca9c645ae317957d20918ed918bd0b939c7ac31",
           "recover": "cp data/raw\\qxc_draws_pre_era_trim_20261208_164426.csv data/processed/qxc_draws.csv  (或 git checkout HEAD -- data/processed/qxc_draws.csv 回滚到裁剪前)"
+        },
+        "official_sync_20261209": {
+          "rows_added": 1,
+          "period_ids": [
+            "26141"
+          ],
+          "source_note": "sporttery.cn 官方API自动同步 2026-12-09",
+          "official_verify": "已与官方API数据核对"
         }
       },
       "fixes": {
@@ -1535,9 +1567,9 @@
   ],
   "predictions": {
     "dlt": {
-      "last_period": "2026140",
-      "last_pred_time": "2026-12-06T09:55:07+08:00",
-      "total": 7,
+      "last_period": "2026141",
+      "last_pred_time": "2026-12-09T15:02:02+08:00",
+      "total": 8,
       "csv": "data/predictions/dlt_predictions.csv"
     },
     "kl8": {
