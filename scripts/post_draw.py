@@ -358,7 +358,10 @@ def report(cfg_id, draw, analyzed, params, pred_result, suggestions, prev_draw):
     if analyzed.get("consecutive", 0) >= 3:
         print("💡 历史参考: 三连号是低概率形态；下一期是否出现仍按理论基线，不受本期影响。")
     if analyzed.get("primes", 0) == 0:
-        print("💡 历史参考: 0质数在历史样本中占比较低（1-3个质数约占80%）；"
+        # 百分比从 config 读(由 scripts/gen_funnel_stats.py 刷新), 别硬编码
+        pc = struct_ref.get("prime_coverage")
+        pct = f"{pc * 100:.0f}%" if isinstance(pc, (int, float)) else "约85%"
+        print(f"💡 历史参考: 0质数在历史样本中占比较低（1-3个质数占 {pct}）；"
               "下一期概率仍按理论基线，不存在“必回补”。")
 
     print()

@@ -49,7 +49,7 @@
 ### 期号与规则口径
 
 - 期号：SSQ/DLT/KL8/PL5 用 7 位 YYYYDDD；**QXC 用 5 位 YYNNN 且保留前导零**（`04101` = 2004 年第 101 期）。排序与去重一律 `int` 比较，字符串比较会排错
-- **七星彩规则分界**：`period_id < 20101` 为旧版（后区 `special` 值域 0–9），`>= 20101` 为 2020 年新版「前 6 位 + 后区 0–14」。分界是**实测**的——20101 = 2020 年第 101 期，是首个 `special>9` 的期，20100 的 special=7 仍属旧规则。常数单一事实源 = `scripts/verify_lottery_data.py` 的 `QXC_ERA_PID`（`backfill` / `_trim` 共用，别在别处再写一份）。**processed CSV 只存新规则期**（927 期），旧规则期已裁、备份在 `data/raw/`——否则 10–14 五格在 73% 历史里结构性不存在，面板会画出 5 倍断崖的假「冷号」。见 `dashboard/preprocess.py` 的 `sub_era_from` 与 `CLAUDE.md` 数据约定
+- **七星彩规则分界**：`period_id < 20101` 为旧版（后区 `special` 值域 0–9），`>= 20101` 为 2020 年新版「前 6 位 + 后区 0–14」。分界是**实测**的——20101 = 2020 年第 101 期，是首个 `special>9` 的期，20100 的 special=7 仍属旧规则。常数单一事实源 = `scripts/verify_lottery_data.py` 的 `QXC_ERA_PID`（`backfill` / `_trim` 共用，别在别处再写一份）。**processed CSV 只存新规则期**（裁剪后剩 927 期，期号随同步继续增长），旧规则期已裁、备份在 `data/raw/`——否则 10–14 五格在 73% 历史里结构性不存在，面板会画出 5 倍断崖的假「冷号」。见 `dashboard/preprocess.py` 的 `sub_era_from` 与 `CLAUDE.md` 数据约定
 
 ## 开奖模拟器
 
