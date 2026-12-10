@@ -7,11 +7,11 @@
       "lottery_type": "dlt",
       "output": "data/processed/dlt_draws.csv",
       "source": "maintained_processed_csv",
-      "rows_out": 2958,
+      "rows_out": 2959,
       "rows_in": 2856,
       "excluded": [],
       "period_id_min": 2007001,
-      "period_id_max": 2026140,
+      "period_id_max": "2026141",
       "supplement": {
         "zhcw_sync_20260714": {
           "action": "normalized all period_id to 7-digit YYYYNNN, front/back to 2-digit, deduplicated, sorted",
@@ -159,6 +159,14 @@
             "2026140"
           ],
           "source_note": "sporttery.cn 官方API自动同步 2026-12-08",
+          "official_verify": "已与官方API数据核对"
+        },
+        "official_sync_20261210": {
+          "rows_added": 1,
+          "period_ids": [
+            "2026141"
+          ],
+          "source_note": "sporttery.cn 官方API自动同步 2026-12-10",
           "official_verify": "已与官方API数据核对"
         }
       },
@@ -393,9 +401,9 @@
       "lottery_type": "kl8",
       "output": "data/processed/kl8_draws.csv",
       "source": "user_screenshots_917500.cn_batch_2026-05-01",
-      "rows_out": 2149,
+      "rows_out": 2150,
       "period_id_min": 2020001,
-      "period_id_max": "2026328",
+      "period_id_max": "2026329",
       "generated_at": "2026-06-06T14:36:20+08:00",
       "note": "第三方页面截图录入+websearch采集，建议与福彩官方公告抽样核对",
       "supplement": {
@@ -713,6 +721,14 @@
             "2026328"
           ],
           "source_note": "cwl.gov.cn 官方API自动同步 2026-12-09",
+          "official_verify": "已与官方API数据核对"
+        },
+        "official_sync_20261210": {
+          "rows_added": 1,
+          "period_ids": [
+            "2026329"
+          ],
+          "source_note": "cwl.gov.cn 官方API自动同步 2026-12-10",
           "official_verify": "已与官方API数据核对"
         }
       },
@@ -1032,9 +1048,9 @@
       "lottery_type": "pl5",
       "output": "data/processed/pl5_draws.csv",
       "source": "user_screenshots_pailie5_batch_2026-05-01",
-      "rows_out": 7803,
+      "rows_out": 7804,
       "period_id_min": 2004001,
-      "period_id_max": "2026328",
+      "period_id_max": "2026329",
       "generated_at": "2026-06-06T14:29:44+08:00",
       "note": "第三方页面截图录入，建议与体彩官方公告抽样核对",
       "supplement": {
@@ -1326,6 +1342,14 @@
           ],
           "source_note": "sporttery.cn 官方API自动同步 2026-12-09",
           "official_verify": "已与官方API数据核对"
+        },
+        "official_sync_20261210": {
+          "rows_added": 1,
+          "period_ids": [
+            "2026329"
+          ],
+          "source_note": "sporttery.cn 官方API自动同步 2026-12-10",
+          "official_verify": "已与官方API数据核对"
         }
       },
       "fixes": {
@@ -1579,9 +1603,9 @@
       "csv": "data/predictions/kl8_predictions.csv"
     },
     "ssq": {
-      "last_period": "2026141",
-      "last_pred_time": "2026-12-08T15:37:19+08:00",
-      "total": 6,
+      "last_period": "2026142",
+      "last_pred_time": "2026-12-10T18:20:43+08:00",
+      "total": 7,
       "csv": "data/predictions/ssq_predictions.csv"
     }
   }
