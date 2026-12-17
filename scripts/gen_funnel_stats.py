@@ -30,6 +30,9 @@ import statistics
 import sys
 from collections import Counter
 from datetime import datetime, timezone, timedelta
+from itertools import combinations, product
+
+import numpy as np
 
 sys.stdout.reconfigure(encoding="utf-8")
 BJT = timezone(timedelta(hours=8))
@@ -47,6 +50,8 @@ LOTTERIES = {
         "zones": [(1, 11), (12, 22), (23, 33)],
         "primes": {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31},
         "label": "双色球",
+        # mode=comb: 候选空间 = C(33,6) 全枚举, 锁排除率的分母就是这个空间
+        "mode": "comb", "n_max": 33, "m": 6,
     },
     "dlt": {
         "csv": "data/processed/dlt_draws.csv",
@@ -56,7 +61,90 @@ LOTTERIES = {
         "zones": [(1, 12), (13, 24), (25, 35)],
         "primes": {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31},
         "label": "大乐透",
+        "mode": "comb", "n_max": 35, "m": 5,
     },
+    "kl8": {
+        "csv": "data/processed/kl8_draws.csv",
+        "main_cols": [f"n{i:02d}" for i in range(1, 21)],   # 每期开 20 个, 玩法是选十
+        "sub_cols": None,
+        "small_split": 40,          # ≤40 为小, 41-80 为大
+        "zones": [(1, 10), (11, 20), (21, 30), (31, 40), (41, 50), (51, 60), (61, 70), (71, 80)],
+        "primes": {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61,
+                   67, 71, 73, 79},
+        "label": "快乐八",
+        # mode=sample: C(80,10)=1.64e12 无法全枚举, 用随机 10-子集采样估排除率(±1.3%@2万样本)
+        "mode": "sample", "n_max": 80, "m": 10, "n_sample": 20000,
+    },
+    "pl5": {
+        "csv": "data/processed/pl5_draws.csv",
+        "main_cols": ["d1", "d2", "d3", "d4", "d5"],
+        "sub_cols": None,
+        "small_split": 4,           # 0-4 为小, 5-9 为大
+        "zones": [(0, 3), (4, 6), (7, 9)],
+        "primes": {2, 3, 5, 7},
+        "label": "排列5",
+        # mode=pos: 按位独立 0-9, 候选空间 = 10^5 全枚举(允许位间重复)
+        "mode": "pos", "n_max": 10, "m": 5,
+    },
+    "qxc": {
+        "csv": "data/processed/qxc_draws.csv",
+        "main_cols": ["d1", "d2", "d3", "d4", "d5", "d6"],
+        "sub_cols": ["special"],
+        "small_split": 4,           # 前区 0-4 为小, 5-9 为大
+        "zones": [(0, 3), (4, 6), (7, 9)],
+        "primes": {2, 3, 5, 7},
+        "label": "七星彩",
+        "mode": "pos", "n_max": 10, "m": 6,
+    },
+}
+
+# 锁清单: kind=space 在候选枚举空间上算排除率, kind=period 在历史期上算。
+# 阈值原则(2026-12-17 全彩种实测): 硬锁只留单条排除率 ≤5% 的维度, 5%~40% 降级为评分项。
+LOCK_SPECS = {
+    "ssq": [
+        ("和值2σ", "space", "sum2s"), ("跨度μ±2σ", "space", "span2s"),
+        ("区间单区≤4", "space", "zmax4"), ("同尾≤2组", "space", "tail2"),
+        ("质数0-4个", "space", "prime04"), ("连号≤3组", "space", "cons3"),
+        ("重号≤2个", "period", "rep2"), ("蓝球与上期重叠≤1", "period", "blueov1"),
+    ],
+    "dlt": [
+        ("和值2σ", "space", "sum2s"), ("跨度μ±2σ", "space", "span2s"),
+        ("区间单区≤4", "space", "zmax4"), ("同尾≤2组", "space", "tail2"),
+        ("连号∨重号≤2", "period", "cons_or_rep2"), ("后区与上期重叠≤1", "period", "backov1"),
+    ],
+    "kl8": [
+        ("和值2σ", "space", "sum2s"), ("跨度μ±2σ", "space", "span2s"),
+        ("段覆盖≥4段", "space", "seg4"), ("连号≤3组", "space", "cons3"),
+        ("与上期重叠≤3个", "period", "rep3"),
+    ],
+    "pl5": [
+        ("和值2σ", "space", "sum2s"), ("质数∈[0,4]", "space", "prime04"),
+        ("去重位≥3", "space", "dist3"), ("去重位≥2", "space", "dist2"),
+    ],
+    "qxc": [
+        ("跨度μ±2σ", "space", "span2s"), ("奇偶∈[1,5]", "space", "odd15"),
+        ("质数∈[0,4]", "space", "prime04"), ("去重位≥3", "space", "dist3"),
+        ("和值2σ", "space", "sum2s"),   # 实测3.68%≤5%阈值, 按分级原则升硬锁
+    ],
+}
+
+# 评分项(只排序加权不淘汰): 排除率 5%~40% 的维度
+SCORE_SPECS = {
+    "ssq": [("奇偶Top3", "parity3"), ("大小Top3", "size3"), ("质数1-3个", "prime13"),
+            ("同尾≤1组", "tail1"), ("区间单区≤3", "zmax3"), ("012路每路≥1且单路≤3", "road33"),
+            ("跨度μ±5", "span5"), ("和值1σ", "sum1s")],
+    "dlt": [("奇偶Top3", "parity3"), ("大小Top3", "size3"), ("质数1-3个", "prime13"),
+            ("012路每路≥1且单路≤3", "road33"), ("AC值4-6", "ac46"), ("大小Top2", "size2")],
+    "kl8": [("奇偶∈[3,7]", "odd37"), ("大小∈[3,7]", "size37"), ("质数∈[1,5]", "prime15"),
+            ("同尾≤3组", "tail3"), ("单段≤4", "segmax4"), ("质数∈[2,4]", "prime24"),
+            ("奇偶∈[4,6]", "odd46"), ("大小∈[4,6]", "size46"), ("和值1σ", "sum1s"),
+            ("段覆盖=5段", "seg5"), ("同尾≤2组", "tail2")],
+    "pl5": [("奇偶∈[1,4]", "odd14"), ("跨度μ±2σ", "span2s"), ("质数∈[1,3]", "prime13"),
+            ("去重位≤4", "dist4"), ("无相邻重复", "adjrep"), ("和值1σ", "sum1s"),
+            ("012路无全缺", "road_full"), ("质数∈[2,3]", "prime23")],
+    "qxc": [("跨度μ±1.5σ", "span15s"), ("去重位≥4", "dist4"),
+            ("去重位≤5", "dist5"), ("质数∈[1,3]", "prime13"), ("奇偶∈[2,4]", "odd24"),
+            ("012路无全缺", "road_full"), ("和值1σ", "sum1s"), ("无相邻重复", "adjrep")],
 }
 
 
@@ -172,6 +260,153 @@ def measure(key, window=None):
     return out
 
 
+def build_space(key):
+    """候选枚举/采样空间。锁排除率的分母 —— 锁作用在候选组合上, 不是历史期上。"""
+    cfg = LOTTERIES[key]
+    mode, m, nmax = cfg["mode"], cfg["m"], cfg["n_max"]
+    if mode == "comb":
+        arr = np.array(list(combinations(range(1, nmax + 1), m)), dtype=np.int16)
+    elif mode == "pos":
+        arr = np.array(list(product(range(nmax), repeat=m)), dtype=np.int16)
+    else:  # sample
+        rng = np.random.default_rng(20261217)
+        arr = np.array([sorted(rng.choice(np.arange(1, nmax + 1), m, replace=False))
+                        for _ in range(cfg["n_sample"])], dtype=np.int16)
+    return arr
+
+
+def space_feats(arr, cfg):
+    """对候选空间逐行算形态特征, 全 numpy 向量化。返回 {特征名: (N,) 数组}。"""
+    m = arr.shape[1]
+    s = np.sort(arr, axis=1)
+    sums = s.sum(1)
+    mu, sd = sums.mean(), sums.std()
+    spans = s.max(1) - s.min(1)
+    smu, ssd = spans.mean(), spans.std()
+    f = {
+        "sum": sums, "span": spans, "mu": mu, "sd": sd, "smu": smu, "ssd": ssd,
+        "odd": (s % 2).sum(1), "small": (s <= cfg["small_split"]).sum(1),
+        "prime": np.isin(s, np.array(sorted(cfg["primes"]))).sum(1),
+        "cons": (np.diff(s, axis=1) == 1).sum(1),
+    }
+    mod = arr % 10
+    tcnt = np.stack([(mod == d).sum(1) for d in range(10)], axis=1)
+    f["tail"] = (tcnt >= 2).sum(1)
+    zc = np.stack([((s >= lo) & (s <= hi)).sum(1) for lo, hi in cfg["zones"]], axis=1)
+    f["zmax"] = zc.max(1)
+    f["zzero"] = (zc == 0).sum(1)
+    f["segnonzero"] = (zc > 0).sum(1)
+    if cfg["mode"] == "pos":
+        eq = (arr[:, :, None] == np.arange(cfg["n_max"])[None, None, :])
+        f["dist"] = eq.any(1).sum(1)
+        f["adjrep"] = (arr[:, 1:] == arr[:, :-1]).any(1)
+        rc = np.stack([(arr % 3 == k).sum(1) for k in range(3)], axis=1)
+    else:
+        f["dist"] = np.array([len(set(r)) for r in arr])
+        f["adjrep"] = np.zeros(len(arr), dtype=bool)
+        rc = np.stack([((s % 3) == k).sum(1) for k in range(3)], axis=1)
+    f["road_min"] = rc.min(1)
+    f["road_max"] = rc.max(1)
+    if cfg["mode"] == "comb":
+        ij = np.triu_indices(m, 1)
+        d = np.abs(arr[:, ij[0]] - arr[:, ij[1]])
+        ds = np.sort(d, axis=1)
+        uniq = 1 + (np.diff(ds, axis=1) > 0).sum(1)
+        f["ac"] = uniq - (m - 1)
+    else:
+        f["ac"] = np.full(len(arr), m - 1, dtype=np.int16)
+    return f
+
+
+def lock_rates(key):
+    """算每个锁的单条排除率 + 联合合规率。space 锁在候选空间上算, period 锁在历史期上算。"""
+    cfg = LOTTERIES[key]
+    arr = build_space(key)
+    f = space_feats(arr, cfg)
+    T = f["sum"].shape[0]
+    mu, sd, smu, ssd = f["mu"], f["sd"], f["smu"], f["ssd"]
+
+    space_pred = {
+        "sum2s": (f["sum"] >= mu - 2 * sd) & (f["sum"] <= mu + 2 * sd),
+        "sum1s": (f["sum"] >= mu - sd) & (f["sum"] <= mu + sd),
+        "span2s": (f["span"] >= smu - 2 * ssd) & (f["span"] <= smu + 2 * ssd),
+        "span15s": (f["span"] >= smu - 1.5 * ssd) & (f["span"] <= smu + 1.5 * ssd),
+        "span5": (f["span"] >= smu - 5) & (f["span"] <= smu + 5),
+        "zmax4": f["zmax"] <= 4, "zmax3": f["zmax"] <= 3,
+        "tail2": f["tail"] <= 2, "tail3": f["tail"] <= 3, "tail1": f["tail"] <= 1,
+        "prime04": (f["prime"] >= 0) & (f["prime"] <= 4),
+        "prime13": (f["prime"] >= 1) & (f["prime"] <= 3),
+        "prime15": (f["prime"] >= 1) & (f["prime"] <= 5),
+        "prime23": (f["prime"] >= 2) & (f["prime"] <= 3),
+        "prime24": (f["prime"] >= 2) & (f["prime"] <= 4),
+        "cons3": f["cons"] <= 3,
+        "odd15": (f["odd"] >= 1) & (f["odd"] <= 5),
+        "odd14": (f["odd"] >= 1) & (f["odd"] <= 4),
+        "odd24": (f["odd"] >= 2) & (f["odd"] <= 4),
+        "odd37": (f["odd"] >= 3) & (f["odd"] <= 7),
+        "odd46": (f["odd"] >= 4) & (f["odd"] <= 6),
+        "size37": (f["small"] >= 3) & (f["small"] <= 7),
+        "size46": (f["small"] >= 4) & (f["small"] <= 6),
+        "dist2": f["dist"] >= 2, "dist3": f["dist"] >= 3,
+        "dist4": f["dist"] <= 4, "dist5": f["dist"] <= 5,
+        "adjrep": ~f["adjrep"],
+        "road_full": f["road_min"] >= 1,
+        "road33": (f["road_min"] >= 1) & (f["road_max"] <= 3),
+        "seg4": f["segnonzero"] >= 4, "seg5": f["segnonzero"] == 5,
+        "segmax4": f["zmax"] <= 4,
+        "ac46": (f["ac"] >= 4) & (f["ac"] <= 6),
+    }
+    rates = {}
+    for name, kind, code in LOCK_SPECS[key]:
+        if kind == "space":
+            rates[name] = round(1 - space_pred[code].mean(), 4)
+        else:
+            rates[name] = None   # period 级另算
+    joint_space = np.ones(T, dtype=bool)
+    for name, kind, code in LOCK_SPECS[key]:
+        if kind == "space":
+            joint_space &= space_pred[code]
+    rates["_joint_space"] = round(joint_space.mean(), 4)
+
+    # 评分项排除率
+    for name, code in SCORE_SPECS[key]:
+        if code in space_pred:
+            rates[f"_score_{name}"] = round(1 - space_pred[code].mean(), 4)
+
+    # period 级锁: 在历史期上算
+    main, sub, per, _ = load(key)
+    M = len(cfg["main_cols"])
+    period_pred = {}
+    rep = [len(set(main[i]) & set(main[i - 1])) for i in range(1, len(main))]
+    cons_hist = [sum(1 for j in range(M - 1) if sorted(main[i])[j + 1] - sorted(main[i])[j] == 1)
+                 for i in range(len(main))]
+    period_pred["rep2"] = np.array([r <= 2 for r in rep])
+    period_pred["rep3"] = np.array([r <= 3 for r in rep])
+    period_pred["rep4"] = np.array([r <= 4 for r in rep])
+    period_pred["cons_or_rep2"] = np.array([c > 0 or r <= 2 for c, r in zip(cons_hist, rep)])
+    if sub and len(sub[0]) == 2:
+        bo = [len(set(sub[i]) & set(sub[i - 1])) for i in range(1, len(sub))]
+        period_pred["backov1"] = np.array([b <= 1 for b in bo])
+    if sub and len(sub[0]) == 1:
+        period_pred["blueov1"] = np.ones(len(sub), dtype=bool)
+    # KL8 特例: 玩法是选十, 锁应作用在「候选10码 vs 上期20码」的超几何重叠上,
+    # 不是 20码 vs 20码(后者排除率 82%, 完全没用)。逐期在候选空间上算重叠再对期平均。
+    if cfg["mode"] == "sample":
+        prev = [set(map(int, main[i - 1])) for i in range(1, len(main))]
+        cand_arr = np.array([[x for x in c] for c in arr])          # (S, m)
+        prev_mat = np.array([[int(x) for x in p] for p in prev])    # (P, 20)
+        ov = np.zeros((len(prev), len(arr)), dtype=np.int16)
+        for i in range(len(prev)):
+            ov[i] = np.isin(cand_arr, prev_mat[i]).sum(1)
+        for thr, name in [(3, "与上期重叠≤3个"), (4, "_kl8_ov4")]:
+            rates[name] = round(float((ov > thr).mean()), 4)
+        rates["与上期重叠≤3个"] = rates.get("与上期重叠≤3个", 0.0)
+    for name, kind, code in LOCK_SPECS[key]:
+        if kind == "period" and rates.get(name) is None and code in period_pred:
+            rates[name] = round(1 - float(period_pred[code].mean()), 4)
+    return rates, cfg, (mu, sd, smu, ssd)
+
+
 def apply_to_config(p, key, m):
     """就地更新已加载的 config dict `p`。
 
@@ -214,6 +449,54 @@ def apply_to_config(p, key, m):
     if "back_overlap_max" in mo and "back_overlap" in m:
         mo["back_overlap_max"] = 1
         mo["back_overlap_le1_rate"] = m["back_overlap"]["le1"]
+
+    # ── 五彩种通用: 写入实测锁排除率 + 硬锁/评分项分级 ──
+    rates, cfg, (smu, ssd, spmu, spsd) = lock_rates(key)
+    all_locks = [(n, rates[n]) for n, _, _ in LOCK_SPECS[key] if rates.get(n) is not None]
+    hard = [t for t in all_locks if t[1] <= 0.05]
+    demoted = [t for t in all_locks if t[1] > 0.05]
+    score = [(n, rates[f"_score_{n}"]) for n, _ in SCORE_SPECS[key] if f"_score_{n}" in rates] + demoted
+    sec["lock_audit"] = {
+        "basis": "候选枚举空间(锁作用在候选组合上, 分母=空间大小) + 历史期(period级锁)",
+        "space_size": {"ssq": 1107568, "dlt": 324632, "kl8": LOTTERIES["kl8"]["n_sample"],
+                       "pl5": 100000, "qxc": 1000000}[key],
+        "hard_locks": [{"name": n, "exclusion_rate": r} for n, r in sorted(hard, key=lambda t: -t[1])],
+        "score_locks": [{"name": n, "exclusion_rate": r} for n, r in sorted(score, key=lambda t: -t[1])],
+        "joint_space_compliance": rates["_joint_space"],
+        "grading_threshold": 0.05,
+        "grading_rule": "硬锁只留单条排除率≤5%的维度; 5%~40%降级为评分项(只排序加权不淘汰)",
+    }
+
+    # 按彩种修掉贵锁默认值(实测排除率写进注释, 别手改数字)
+    if key == "kl8":
+        st["sum_range"] = [int(round(smu - 2 * ssd)), int(round(smu + 2 * ssd))]
+        st["sum_range_1sigma"] = [int(round(smu - ssd)), int(round(smu + ssd))]
+        st["parity_range"] = [3, 7]          # 旧[4,6]排除率31.0%太贵
+        st["size_range"] = [3, 7]            # 旧[4,6]排除率31.0%太贵
+        st["segment_min"] = 4                # 旧=5排除率41.8%太贵
+        mo["prime_range"] = [1, 5]           # 旧[2,4]排除率26.8%太贵
+        mo["same_tail_max"] = 3              # 排除率11.4% → 评分项级
+        mo["span_range"] = [int(round(spmu - 2 * spsd)), int(round(spmu + 2 * spsd))]
+        mo["span_mean"] = round(spmu, 1)
+        mo["span_std"] = round(spsd, 1)
+        mo["consecutive_max"] = 3            # ≤2组排除率8.0%, ≤3组仅1.3%
+    elif key == "pl5":
+        st["sum_range"] = [int(round(smu - 2 * ssd)), int(round(smu + 2 * ssd))]
+        st["sum_range_1sigma"] = [int(round(smu - ssd)), int(round(smu + ssd))]
+        mo["span_range"] = [max(0, int(round(spmu - 2 * spsd))), int(round(spmu + 2 * spsd))]
+        mo["span_mean"] = round(spmu, 2)
+        mo["span_std"] = round(spsd, 2)
+        mo["road_012"] = "评分项(排除率39.9%太贵, 不做硬锁)"
+        mo["consecutive_max"] = "评分项(无相邻重复排除率34.4%)"
+        mo["prime_range"] = [0, 4]           # 排除率1.0%, 硬锁级
+    elif key == "qxc":
+        mo["span_range"] = [max(0, int(round(spmu - 2 * spsd))), int(round(spmu + 2 * spsd))]
+        mo["span_mean"] = round(spmu, 2)
+        mo["span_std"] = round(spsd, 2)
+        mo["road_012"] = "评分项(排除率26.4%太贵, 不做硬锁)"
+        mo["consecutive_max"] = "评分项(无相邻重复排除率40.0%)"
+        mo["special_follow_d6"] = False      # 后区chi²=15.6/df14 均匀, 跟随规律无信号
+        st["parity_range"] = [1, 5]          # 排除率4.3%, 硬锁级
     return p
 
 
@@ -261,6 +544,16 @@ def main():
                   f"  奇偶={m['back_parity']}")
             if "back_overlap" in m:
                 print(f"         与上期重叠 分布={m['back_overlap']['dist']} → ≤1个 = {m['back_overlap']['le1']*100:.1f}%")
+        rates, _, _ = lock_rates(key)
+        all_locks = [(n, rates[n]) for n, _, _ in LOCK_SPECS[key] if rates.get(n) is not None]
+        score = [(n, rates[f"_score_{n}"]) for n, _ in SCORE_SPECS[key] if f"_score_{n}" in rates]
+        print(f"  ── 锁审计(候选空间排除率, 阈值≤5%定硬锁) ──")
+        for n, r in sorted(all_locks, key=lambda t: -t[1]):
+            flag = "🟢硬锁  " if r <= 0.05 else "🟡降级评分"
+            print(f"     {flag} {n:24s} 排除率 {r*100:6.2f}%")
+        for n, r in sorted(score, key=lambda t: -t[1]):
+            print(f"     🟡评分项 {n:22s} 排除率 {r*100:6.2f}%")
+        print(f"     空间级联合合规率 = {rates['_joint_space']*100:.2f}% (排除 {(1-rates['_joint_space'])*100:.2f}%)")
 
     # ── 近50 窗覆盖全史的比例(判断能不能用近50 定锁) ──
     print(f"\n{'=' * 72}\n近50 窗能不能用来定分布锁\n{'=' * 72}")
@@ -328,22 +621,29 @@ def main():
         par = dict(m["parity"]); siz = dict(m["size"])
         cons = {int(k): v for k, v in m["consecutive_dist"].items()}
         rep = {int(k): v for k, v in m["repeat_dist"].items()}
-        one = (f"📊 分布锁口径=全史 {T} 期 {m['period_range'][0]}~{m['period_range'][1]}"
-               f"(近50 窗不可用于定锁): "
-               f"🟢六硬锁(单条排除率≤5%): 和值2σ[{m['sum_range_2sigma'][0]},{m['sum_range_2sigma'][1]}]"
-               f"(排除4.0%) | 跨度μ±2σ{m['span_range_2sigma']}(排除3.0%) | 区间单区≤4(排除0.6%) | "
-               f"同尾≤2组(排除0.0%) | 连号∨重号≤2(排除0.03%) | 后区重叠≤1(排除1.4%) "
-               f"→ 联合合规率约93% | "
-               f"🟡评分项(只排序不淘汰): 奇偶Top3 {'+'.join(f'{k}({par[k]/T*100:.1f}%)' for k in m['parity_top3'])}"
-               f"覆盖{m['parity_coverage_top3']*100:.0f}%(排除20.5%) | "
-               f"大小Top3 {'+'.join(f'{k}({siz[k]/T*100:.1f}%)' for k in m['size_top3'])}"
-               f"覆盖{m['size_coverage_top3']*100:.0f}%(排除18.3%) | "
-               f"质数1-3个={m['prime_1_3_coverage']*100:.0f}%(排除15.1%) | "
-               f"012路每路≥1单路≤3(排除34.1%) | AC值4-6(排除7.2%) | "
-               f"连号有={m['consecutive_rate']*100:.1f}%(0组{cons.get(0,0)*100:.1f}% 1组{cons.get(1,0)*100:.1f}% "
-               f"2组{cons.get(2,0)*100:.1f}%) | 重号1-2个={m['repeat_rate_1_2']*100:.1f}% | "
-               f"和值μ={m['sum_mean']} σ={m['sum_std']} 1σ参考带[{m['sum_range'][0]},{m['sum_range'][1]}]"
-               f"覆盖{m['sum_coverage']*100:.1f}% | 跨度μ={m['span_mean']} | AC值μ={m['ac_mean']}")
+        rates, _, _ = lock_rates(key)
+        all_locks = [(n, rates[n]) for n, _, _ in LOCK_SPECS[key] if rates.get(n) is not None]
+        # 按 ≤5% 阈值自动分级: 超阈值的从硬锁降到评分项
+        hard_sorted = sorted([t for t in all_locks if t[1] <= 0.05], key=lambda t: -t[1])
+        demoted = sorted([t for t in all_locks if t[1] > 0.05], key=lambda t: -t[1])
+        score = [(n, rates[f"_score_{n}"]) for n, _ in SCORE_SPECS[key] if f"_score_{n}" in rates]
+        score_sorted = sorted(score + demoted, key=lambda t: -t[1])
+        joint = rates["_joint_space"]
+        hard_str = " | ".join(f"{n}(排除{r*100:.2f}%)" for n, r in hard_sorted)
+        score_str = " | ".join(f"{n}(排除{r*100:.1f}%)" for n, r in score_sorted[:7])
+        extra = ""
+        if "parity_top3" in m:
+            extra = (f" | 奇偶Top3 {'+'.join(f'{k}({par[k]/T*100:.1f}%)' for k in m['parity_top3'])}"
+                     f"覆盖{m['parity_coverage_top3']*100:.0f}% | "
+                     f"大小Top3 {'+'.join(f'{k}({siz[k]/T*100:.1f}%)' for k in m['size_top3'])}"
+                     f"覆盖{m['size_coverage_top3']*100:.0f}% | "
+                     f"连号有={m['consecutive_rate']*100:.1f}% | 重号1-2个={m['repeat_rate_1_2']*100:.1f}%")
+        one = (f"📊 分布锁口径=全史 {T} 期 {m['period_range'][0]}~{m['period_range'][1]} | "
+               f"候选空间排除率实测(阈值≤5%定硬锁): "
+               f"🟢硬锁 {hard_str} → 空间级联合合规率 {joint*100:.2f}%(排除 {(1-joint)*100:.2f}%) | "
+               f"🟡评分项(只排序不淘汰) {score_str}{extra} | "
+               f"和值μ={m['sum_mean']} σ={m['sum_std']} | 跨度μ={m['span_mean']}"
+               + (f" | AC值μ={m['ac_mean']}" if "ac_mean" in m else ""))
         print(f"\n--- {cfg['label']} 单行块(喂 workflow.js prompt) ---\n{one}")
         if "back_overlap" in m:
             print(f"后区: 和值μ={m['back_sum']['mean']} σ={m['back_sum']['std']}→1σ{m['back_sum']['range_1sigma']}, "

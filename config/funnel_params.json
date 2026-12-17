@@ -1,7 +1,7 @@
 {
   "_meta": {
     "version": "1.1.0",
-    "updated": "2026-12-17T10:22:18.337283+08:00",
+    "updated": "2026-12-17T11:14:35.118504+08:00",
     "description": "回测参数快照, 供 post_draw 与文档参考; Workflow 当前未自动读取, 修改后需跑 scripts/gen_funnel_stats.py 并同步提示词",
     "metrics": {
       "false_kill_rate": "P(被排除号码格在当期开出 | 被排除)",
@@ -12,12 +12,15 @@
     "last_backtest": "2026-11-29T00:58:00+08:00",
     "stats_basis": {
       "window": "全史",
-      "measured_at": "2026-12-17T10:22:18.337283+08:00",
+      "measured_at": "2026-12-17T11:14:35.118504+08:00",
       "generator": "scripts/gen_funnel_stats.py",
-      "reason": "分布锁一律用全史。判据(每次生成时动态重算, 见 basis): 双色球: 近50 μ 偏全史 +2.2=0.74SE, 近50窗覆盖全史 69.1% → 可用; 大乐透: 近50 μ 偏全史 -7.3=2.30SE, 近50窗覆盖全史 64.0% → 不可用于定锁。另: SSQ 近50 奇偶比「2:4 第一」是纯噪声(N≥100 一律 3:3 第一)。近50 只用于看近期节奏(连号/重号 streak)。",
+      "reason": "分布锁一律用全史。判据(每次生成时动态重算, 见 basis): 双色球: 近50 μ 偏全史 +2.2=0.74SE, 近50窗覆盖全史 69.1% → 可用; 大乐透: 近50 μ 偏全史 -7.3=2.30SE, 近50窗覆盖全史 64.0% → 不可用于定锁; 快乐八: 近50 μ 偏全史 -9.7=0.79SE, 近50窗覆盖全史 71.3% → 可用; 排列5: 近50 μ 偏全史 -0.6=0.66SE, 近50窗覆盖全史 59.5% → 不可用于定锁; 七星彩: 近50 μ 偏全史 -0.4=0.42SE, 近50窗覆盖全史 70.0% → 可用。另: SSQ 近50 奇偶比「2:4 第一」是纯噪声(N≥100 一律 3:3 第一)。近50 只用于看近期节奏(连号/重号 streak)。",
       "basis": [
         "双色球: 近50 μ 偏全史 +2.2=0.74SE, 近50窗覆盖全史 69.1% → 可用",
-        "大乐透: 近50 μ 偏全史 -7.3=2.30SE, 近50窗覆盖全史 64.0% → 不可用于定锁"
+        "大乐透: 近50 μ 偏全史 -7.3=2.30SE, 近50窗覆盖全史 64.0% → 不可用于定锁",
+        "快乐八: 近50 μ 偏全史 -9.7=0.79SE, 近50窗覆盖全史 71.3% → 可用",
+        "排列5: 近50 μ 偏全史 -0.6=0.66SE, 近50窗覆盖全史 59.5% → 不可用于定锁",
+        "七星彩: 近50 μ 偏全史 -0.4=0.42SE, 近50窗覆盖全史 70.0% → 可用"
       ],
       "scopes": "structure/morphology 的实测分布字段; deep_freeze/hot_cold(回测结论)与 prime_range/ac_range 等策略字段原样保留",
       "not_covered": "kl8/pl5/qxc 的 structure/morphology 字段语义偏门(龙头/凤尾/段覆盖/按位), 本脚本不重算"
@@ -124,6 +127,73 @@
       "exclude_prev": true,
       "repeat_rate": 0.06,
       "cooling_window": 2
+    },
+    "lock_audit": {
+      "basis": "候选枚举空间(锁作用在候选组合上, 分母=空间大小) + 历史期(period级锁)",
+      "space_size": 1107568,
+      "hard_locks": [
+        {
+          "name": "和值2σ",
+          "exclusion_rate": 0.0453
+        },
+        {
+          "name": "跨度μ±2σ",
+          "exclusion_rate": 0.0371
+        },
+        {
+          "name": "区间单区≤4",
+          "exclusion_rate": 0.0288
+        },
+        {
+          "name": "质数0-4个",
+          "exclusion_rate": 0.0096
+        },
+        {
+          "name": "同尾≤2组",
+          "exclusion_rate": 0.0062
+        },
+        {
+          "name": "连号≤3组",
+          "exclusion_rate": 0.0017
+        },
+        {
+          "name": "蓝球与上期重叠≤1",
+          "exclusion_rate": 0.0
+        }
+      ],
+      "score_locks": [
+        {
+          "name": "和值1σ",
+          "exclusion_rate": 0.3245
+        },
+        {
+          "name": "跨度μ±5",
+          "exclusion_rate": 0.3137
+        },
+        {
+          "name": "012路每路≥1且单路≤3",
+          "exclusion_rate": 0.309
+        },
+        {
+          "name": "区间单区≤3",
+          "exclusion_rate": 0.2353
+        },
+        {
+          "name": "同尾≤1组",
+          "exclusion_rate": 0.2032
+        },
+        {
+          "name": "质数1-3个",
+          "exclusion_rate": 0.1458
+        },
+        {
+          "name": "重号≤2个",
+          "exclusion_rate": 0.0528
+        }
+      ],
+      "joint_space_compliance": 0.9049,
+      "grading_threshold": 0.05,
+      "grading_rule": "硬锁只留单条排除率≤5%的维度; 5%~40%降级为评分项(只排序加权不淘汰)"
     }
   },
   "dlt": {
@@ -220,6 +290,53 @@
       "span_mean": 24.1,
       "span_std": 6.0,
       "zone_max": 4
+    },
+    "lock_audit": {
+      "basis": "候选枚举空间(锁作用在候选组合上, 分母=空间大小) + 历史期(period级锁)",
+      "space_size": 324632,
+      "hard_locks": [
+        {
+          "name": "和值2σ",
+          "exclusion_rate": 0.0425
+        },
+        {
+          "name": "跨度μ±2σ",
+          "exclusion_rate": 0.0375
+        },
+        {
+          "name": "后区与上期重叠≤1",
+          "exclusion_rate": 0.0135
+        },
+        {
+          "name": "连号∨重号≤2",
+          "exclusion_rate": 0.0081
+        },
+        {
+          "name": "区间单区≤4",
+          "exclusion_rate": 0.0063
+        },
+        {
+          "name": "同尾≤2组",
+          "exclusion_rate": 0.0
+        }
+      ],
+      "score_locks": [
+        {
+          "name": "012路每路≥1且单路≤3",
+          "exclusion_rate": 0.3319
+        },
+        {
+          "name": "质数1-3个",
+          "exclusion_rate": 0.1567
+        },
+        {
+          "name": "AC值4-6",
+          "exclusion_rate": 0.0728
+        }
+      ],
+      "joint_space_compliance": 0.9316,
+      "grading_threshold": 0.05,
+      "grading_rule": "硬锁只留单条排除率≤5%的维度; 5%~40%降级为评分项(只排序加权不淘汰)"
     }
   },
   "kl8": {
@@ -241,16 +358,16 @@
     },
     "structure": {
       "parity_range": [
-        4,
-        6
+        3,
+        7
       ],
       "size_range": [
-        4,
-        6
+        3,
+        7
       ],
       "sum_range": [
-        380,
-        420
+        267,
+        543
       ],
       "draw_sum_mean": 809,
       "draw_sum_std": 87,
@@ -258,7 +375,7 @@
         722,
         896
       ],
-      "segment_min": 5,
+      "segment_min": 4,
       "segment_per": 2.5,
       "segments": {
         "1": 2.5,
@@ -269,18 +386,168 @@
         "6": 2.4,
         "7": 2.5,
         "8": 2.5
-      }
+      },
+      "parity_top2": [
+        "10:10",
+        "11:9"
+      ],
+      "parity_coverage": 0.395,
+      "parity_top3": [
+        "10:10",
+        "11:9",
+        "9:11"
+      ],
+      "parity_coverage_top3": 0.571,
+      "size_top2": [
+        "10:10",
+        "9:11"
+      ],
+      "size_coverage": 0.411,
+      "size_top3": [
+        "10:10",
+        "9:11",
+        "11:9"
+      ],
+      "size_coverage_top3": 0.584,
+      "sum_mean": 808,
+      "sum_std": 87,
+      "sum_range_1sigma": [
+        336,
+        474
+      ],
+      "sum_coverage": 0.956,
+      "sum_coverage_1sigma": 0.681,
+      "prime_coverage": 0.121
     },
     "morphology": {
       "same_tail_max": 3,
       "prime_range": [
-        2,
-        4
+        1,
+        5
       ],
       "dragon_head_max": 15,
       "phoenix_tail_min": 65,
       "segment_cap": 4,
-      "gap_min": 5
+      "gap_min": 5,
+      "consecutive_rate": 0.994,
+      "consecutive_dist": {
+        "5": 0.231,
+        "4": 0.215,
+        "6": 0.169,
+        "3": 0.149,
+        "7": 0.092,
+        "2": 0.072,
+        "8": 0.034,
+        "1": 0.016,
+        "9": 0.015,
+        "0": 0.006,
+        "10": 0.001,
+        "11": 0.0
+      },
+      "repeat_rate_1_2": 0.063,
+      "repeat_dist": {
+        "5": 0.233,
+        "4": 0.215,
+        "6": 0.187,
+        "7": 0.121,
+        "3": 0.116,
+        "2": 0.05,
+        "8": 0.043,
+        "9": 0.016,
+        "1": 0.013,
+        "10": 0.004,
+        "11": 0.001,
+        "12": 0.0,
+        "0": 0.0
+      },
+      "span_range": [
+        49,
+        83
+      ],
+      "span_range_mu5": [
+        68,
+        78
+      ],
+      "span_mean": 66.2,
+      "span_std": 8.4,
+      "zone_max": 4,
+      "zone_min": 0,
+      "consecutive_max": 3
+    },
+    "lock_audit": {
+      "basis": "候选枚举空间(锁作用在候选组合上, 分母=空间大小) + 历史期(period级锁)",
+      "space_size": 20000,
+      "hard_locks": [
+        {
+          "name": "跨度μ±2σ",
+          "exclusion_rate": 0.045
+        },
+        {
+          "name": "和值2σ",
+          "exclusion_rate": 0.0431
+        },
+        {
+          "name": "连号≤3组",
+          "exclusion_rate": 0.0122
+        },
+        {
+          "name": "段覆盖≥4段",
+          "exclusion_rate": 0.0009
+        }
+      ],
+      "score_locks": [
+        {
+          "name": "段覆盖=5段",
+          "exclusion_rate": 0.781
+        },
+        {
+          "name": "同尾≤2组",
+          "exclusion_rate": 0.5584
+        },
+        {
+          "name": "和值1σ",
+          "exclusion_rate": 0.3229
+        },
+        {
+          "name": "大小∈[4,6]",
+          "exclusion_rate": 0.3118
+        },
+        {
+          "name": "奇偶∈[4,6]",
+          "exclusion_rate": 0.309
+        },
+        {
+          "name": "质数∈[2,4]",
+          "exclusion_rate": 0.2712
+        },
+        {
+          "name": "与上期重叠≤3个",
+          "exclusion_rate": 0.212
+        },
+        {
+          "name": "同尾≤3组",
+          "exclusion_rate": 0.1128
+        },
+        {
+          "name": "大小∈[3,7]",
+          "exclusion_rate": 0.0887
+        },
+        {
+          "name": "奇偶∈[3,7]",
+          "exclusion_rate": 0.0845
+        },
+        {
+          "name": "质数∈[1,5]",
+          "exclusion_rate": 0.0532
+        },
+        {
+          "name": "单段≤4",
+          "exclusion_rate": 0.0147
+        }
+      ],
+      "joint_space_compliance": 0.9133,
+      "grading_threshold": 0.05,
+      "grading_rule": "硬锁只留单条排除率≤5%的维度; 5%~40%降级为评分项(只排序加权不淘汰)"
     }
   },
   "pl5": {
@@ -297,16 +564,140 @@
     },
     "structure": {
       "parity_global": "≠0:5/5:0",
-      "size_global": "≠0:5/5:0"
+      "size_global": "≠0:5/5:0",
+      "parity_top2": [
+        "3:2",
+        "2:3"
+      ],
+      "parity_coverage": 0.628,
+      "parity_top3": [
+        "3:2",
+        "2:3",
+        "1:4"
+      ],
+      "parity_coverage_top3": 0.786,
+      "size_top2": [
+        "3:2",
+        "2:3"
+      ],
+      "size_coverage": 0.62,
+      "size_top3": [
+        "3:2",
+        "2:3",
+        "4:1"
+      ],
+      "size_coverage_top3": 0.783,
+      "sum_mean": 23,
+      "sum_std": 6,
+      "sum_range": [
+        10,
+        35
+      ],
+      "sum_range_1sigma": [
+        16,
+        29
+      ],
+      "sum_coverage": 0.963,
+      "sum_coverage_1sigma": 0.675,
+      "prime_coverage": 0.834
     },
     "morphology": {
-      "consecutive_max": 3,
+      "consecutive_max": "评分项(无相邻重复排除率34.4%)",
       "span_range": [
         3,
-        8
+        10
       ],
-      "road_012": "不能某路全缺",
-      "history_dedup": 10
+      "road_012": "评分项(排除率39.9%太贵, 不做硬锁)",
+      "history_dedup": 10,
+      "consecutive_rate": 0.82,
+      "consecutive_dist": {
+        "1": 0.423,
+        "2": 0.298,
+        "0": 0.18,
+        "3": 0.091,
+        "4": 0.008
+      },
+      "repeat_rate_1_2": 0.749,
+      "repeat_dist": {
+        "2": 0.394,
+        "1": 0.355,
+        "3": 0.148,
+        "0": 0.085,
+        "4": 0.018,
+        "5": 0.001
+      },
+      "span_range_mu5": [
+        2,
+        12
+      ],
+      "span_mean": 6.58,
+      "span_std": 1.77,
+      "zone_max": 4,
+      "zone_min": 0,
+      "same_tail_max": 2,
+      "prime_range": [
+        0,
+        4
+      ]
+    },
+    "lock_audit": {
+      "basis": "候选枚举空间(锁作用在候选组合上, 分母=空间大小) + 历史期(period级锁)",
+      "space_size": 100000,
+      "hard_locks": [
+        {
+          "name": "和值2σ",
+          "exclusion_rate": 0.04
+        },
+        {
+          "name": "去重位≥3",
+          "exclusion_rate": 0.0136
+        },
+        {
+          "name": "质数∈[0,4]",
+          "exclusion_rate": 0.0102
+        },
+        {
+          "name": "去重位≥2",
+          "exclusion_rate": 0.0001
+        }
+      ],
+      "score_locks": [
+        {
+          "name": "质数∈[2,3]",
+          "exclusion_rate": 0.424
+        },
+        {
+          "name": "012路无全缺",
+          "exclusion_rate": 0.3988
+        },
+        {
+          "name": "和值1σ",
+          "exclusion_rate": 0.3608
+        },
+        {
+          "name": "无相邻重复",
+          "exclusion_rate": 0.3439
+        },
+        {
+          "name": "去重位≤4",
+          "exclusion_rate": 0.3024
+        },
+        {
+          "name": "质数∈[1,3]",
+          "exclusion_rate": 0.1648
+        },
+        {
+          "name": "奇偶∈[1,4]",
+          "exclusion_rate": 0.0625
+        },
+        {
+          "name": "跨度μ±2σ",
+          "exclusion_rate": 0.0571
+        }
+      ],
+      "joint_space_compliance": 0.9416,
+      "grading_threshold": 0.05,
+      "grading_rule": "硬锁只留单条排除率≤5%的维度; 5%~40%降级为评分项(只排序加权不淘汰)"
     }
   },
   "qxc": {
@@ -323,16 +714,149 @@
     },
     "structure": {
       "front_parity_global": "≠0:6/6:0",
-      "front_size_global": "≠0:6/6:0"
+      "front_size_global": "≠0:6/6:0",
+      "parity_top2": [
+        "3:3",
+        "4:2"
+      ],
+      "parity_coverage": 0.578,
+      "parity_top3": [
+        "3:3",
+        "4:2",
+        "2:4"
+      ],
+      "parity_coverage_top3": 0.765,
+      "size_top2": [
+        "3:3",
+        "2:4"
+      ],
+      "size_coverage": 0.578,
+      "size_top3": [
+        "3:3",
+        "2:4",
+        "4:2"
+      ],
+      "size_coverage_top3": 0.796,
+      "sum_mean": 27,
+      "sum_std": 7,
+      "sum_range": [
+        14,
+        40
+      ],
+      "sum_range_1sigma": [
+        20,
+        34
+      ],
+      "sum_coverage": 0.948,
+      "sum_coverage_1sigma": 0.671,
+      "prime_coverage": 0.788,
+      "parity_range": [
+        1,
+        5
+      ]
     },
     "morphology": {
-      "consecutive_max": 3,
+      "consecutive_max": "评分项(无相邻重复排除率40.0%)",
       "front_span_range": [
         4,
         9
       ],
-      "road_012": "不能某路全缺",
-      "special_follow_d6": true
+      "road_012": "评分项(排除率26.4%太贵, 不做硬锁)",
+      "special_follow_d6": false,
+      "consecutive_rate": 0.885,
+      "consecutive_dist": {
+        "2": 0.329,
+        "1": 0.288,
+        "3": 0.222,
+        "0": 0.115,
+        "4": 0.042,
+        "5": 0.004
+      },
+      "repeat_rate_1_2": 0.603,
+      "repeat_dist": {
+        "2": 0.382,
+        "3": 0.278,
+        "1": 0.222,
+        "4": 0.077,
+        "0": 0.035,
+        "5": 0.005
+      },
+      "span_range": [
+        4,
+        10
+      ],
+      "span_range_mu5": [
+        2,
+        12
+      ],
+      "span_mean": 7.04,
+      "span_std": 1.57,
+      "zone_max": 4,
+      "zone_min": 0,
+      "same_tail_max": 2
+    },
+    "lock_audit": {
+      "basis": "候选枚举空间(锁作用在候选组合上, 分母=空间大小) + 历史期(period级锁)",
+      "space_size": 1000000,
+      "hard_locks": [
+        {
+          "name": "质数∈[0,4]",
+          "exclusion_rate": 0.041
+        },
+        {
+          "name": "和值2σ",
+          "exclusion_rate": 0.0368
+        },
+        {
+          "name": "奇偶∈[1,5]",
+          "exclusion_rate": 0.0312
+        },
+        {
+          "name": "跨度μ±2σ",
+          "exclusion_rate": 0.0243
+        },
+        {
+          "name": "去重位≥3",
+          "exclusion_rate": 0.0028
+        }
+      ],
+      "score_locks": [
+        {
+          "name": "去重位≥4",
+          "exclusion_rate": 0.6048
+        },
+        {
+          "name": "无相邻重复",
+          "exclusion_rate": 0.4095
+        },
+        {
+          "name": "和值1σ",
+          "exclusion_rate": 0.2941
+        },
+        {
+          "name": "012路无全缺",
+          "exclusion_rate": 0.2764
+        },
+        {
+          "name": "质数∈[1,3]",
+          "exclusion_rate": 0.2259
+        },
+        {
+          "name": "奇偶∈[2,4]",
+          "exclusion_rate": 0.2188
+        },
+        {
+          "name": "去重位≤5",
+          "exclusion_rate": 0.1512
+        },
+        {
+          "name": "跨度μ±1.5σ",
+          "exclusion_rate": 0.0733
+        }
+      ],
+      "joint_space_compliance": 0.8834,
+      "grading_threshold": 0.05,
+      "grading_rule": "硬锁只留单条排除率≤5%的维度; 5%~40%降级为评分项(只排序加权不淘汰)"
     }
   }
 }
