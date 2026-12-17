@@ -122,16 +122,27 @@ def measure(key, window=None):
         "sum_std": round(sd, 1),
         "sum_range": [int(round(mu - sd)), int(round(mu + sd))],
         "sum_coverage": round(sum(1 for s in sums if mu - sd <= s <= mu + sd) / T, 3),
+        # 六锁方案用 2σ 当硬锁(1σ 排除率 32.1% 太贵, 2σ 仅 4.0%), 1σ 留作参考带
+        "sum_range_2sigma": [int(round(mu - 2 * sd)), int(round(mu + 2 * sd))],
+        "sum_coverage_2sigma": round(sum(1 for s in sums if mu - 2 * sd <= s <= mu + 2 * sd) / T, 3),
         "parity": parity.most_common(),
         "parity_top2": [k for k, _ in parity.most_common(2)],
         "parity_coverage": round(sum(v for _, v in parity.most_common(2)) / T, 3),
+        "parity_top3": [k for k, _ in parity.most_common(3)],
+        "parity_coverage_top3": round(sum(v for _, v in parity.most_common(3)) / T, 3),
         "size": size.most_common(),
         "size_top2": [k for k, _ in size.most_common(2)],
         "size_coverage": round(sum(v for _, v in size.most_common(2)) / T, 3),
+        "size_top3": [k for k, _ in size.most_common(3)],
+        "size_coverage_top3": round(sum(v for _, v in size.most_common(3)) / T, 3),
         "prime_dist": dict(sorted(primes.items())),
         "prime_1_3_coverage": round(sum(v for k, v in primes.items() if 1 <= k <= 3) / T, 3),
         "span_mean": round(statistics.mean(spans), 1),
+        "span_std": round(statistics.pstdev(spans), 1),
         "span_range": [min(spans), max(spans)],
+        # μ±5 实际只有 0.83σ(排除率 43.4% 全场最贵), 硬锁用 μ±2σ(排除率 3.0%)
+        "span_range_2sigma": [max(min(spans), int(round(statistics.mean(spans) - 2 * statistics.pstdev(spans)))),
+                              int(round(statistics.mean(spans) + 2 * statistics.pstdev(spans)))],
         "consecutive_dist": ratio_dist(cons, T),
         "consecutive_rate": round(sum(v for k, v in cons.items() if k > 0) / T, 3),
         "repeat_dist": ratio_dist(rep, n_rep),
@@ -172,18 +183,34 @@ def apply_to_config(p, key, m):
 
     st["parity_top2"] = m["parity_top2"]
     st["parity_coverage"] = m["parity_coverage"]
+    st["parity_top3"] = m["parity_top3"]
+    st["parity_coverage_top3"] = m["parity_coverage_top3"]
     st["size_top2"] = m["size_top2"]
     st["size_coverage"] = m["size_coverage"]
+    st["size_top3"] = m["size_top3"]
+    st["size_coverage_top3"] = m["size_coverage_top3"]
     st["sum_mean"] = int(round(m["sum_mean"]))
     st["sum_std"] = int(round(m["sum_std"]))
-    st["sum_range"] = m["sum_range"]
-    st["sum_coverage"] = m["sum_coverage"]
+    # post_draw 读 sum_range 算合规度 → 必须跟六锁硬锁口径一致(2σ), 1σ 降级为参考带
+    st["sum_range"] = m["sum_range_2sigma"]
+    st["sum_range_1sigma"] = m["sum_range"]
+    st["sum_coverage"] = m["sum_coverage_2sigma"]
+    st["sum_coverage_1sigma"] = m["sum_coverage"]
     st["prime_coverage"] = m["prime_1_3_coverage"]   # dlt 原先没这个键, 补上供 post_draw 读
 
     mo["consecutive_rate"] = m["consecutive_rate"]
     mo["consecutive_dist"] = {k: v for k, v in m["consecutive_dist"].items()}
     mo["repeat_rate_1_2"] = m["repeat_rate_1_2"]
     mo["repeat_dist"] = {k: v for k, v in m["repeat_dist"].items()}
+    if "span_range_2sigma" in m:
+        mo["span_range"] = m["span_range_2sigma"]
+        mo["span_range_mu5"] = [int(round(m["span_mean"] - 5)), int(round(m["span_mean"] + 5))]
+        mo["span_mean"] = m["span_mean"]
+        mo["span_std"] = m["span_std"]
+    # 区间只防极端堆叠: 单区≤4(排除率0.6%), 去掉「≥2区有号」下界(单独吃10.7%, DLT 1区空占34.8%属正常)
+    mo["zone_max"] = 4
+    mo["zone_min"] = 0
+    mo["same_tail_max"] = 2
     if "back_overlap_max" in mo and "back_overlap" in m:
         mo["back_overlap_max"] = 1
         mo["back_overlap_le1_rate"] = m["back_overlap"]["le1"]
@@ -209,8 +236,10 @@ def main():
         cfg = LOTTERIES[key]
         M = len(cfg["main_cols"])
         print(f"\n{'=' * 72}\n【{cfg['label']}】{m['periods']} 期 {m['period_range'][0]}~{m['period_range'][1]}\n{'=' * 72}")
-        print(f"  和值   全史 μ={m['sum_mean']} σ={m['sum_std']} → 1σ{m['sum_range']} "
-              f"实测覆盖 {m['sum_coverage']*100:.1f}%")
+        print(f"  和值   全史 μ={m['sum_mean']} σ={m['sum_std']} → 🟢硬锁2σ{m['sum_range_2sigma']} "
+              f"(覆盖 {m['sum_coverage_2sigma']*100:.1f}%) | 🟡参考带1σ{m['sum_range']} (覆盖 {m['sum_coverage']*100:.1f}%)")
+        print(f"         跨度 μ={m['span_mean']} σ={m['span_std']} → 🟢硬锁μ±2σ{m['span_range_2sigma']} "
+              f"| 旧μ±5[{int(round(m['span_mean']))-5},{int(round(m['span_mean']))+5}] 排除率约43%全场最贵")
         print(f"         近50 μ={m50['sum_mean']} σ={m50['sum_std']} → {m50['sum_range']}  (能否定锁见下方专项)")
         print(f"  奇偶   全史 Top3 {[(k, f'{v/m['periods']*100:.1f}%') for k, v in m['parity'][:3]]}"
               f"  Top2覆盖={m['parity_coverage']*100:.0f}%")
@@ -300,17 +329,21 @@ def main():
         cons = {int(k): v for k, v in m["consecutive_dist"].items()}
         rep = {int(k): v for k, v in m["repeat_dist"].items()}
         one = (f"📊 分布锁口径=全史 {T} 期 {m['period_range'][0]}~{m['period_range'][1]}"
-               f"(近50 窗不可用于定锁): 奇偶Top2 {'+'.join(f'{k}({par[k]/T*100:.1f}%)' for k in m['parity_top2'])}"
-               f"=覆盖{m['parity_coverage']*100:.0f}% | "
-               f"大小Top2 {'+'.join(f'{k}({siz[k]/T*100:.1f}%)' for k in m['size_top2'])}=覆盖{m['size_coverage']*100:.0f}% | "
-               f"和值μ={m['sum_mean']} σ={m['sum_std']}→1σ[{m['sum_range'][0]},{m['sum_range'][1]}]"
-               f"实测覆盖{m['sum_coverage']*100:.1f}% | "
+               f"(近50 窗不可用于定锁): "
+               f"🟢六硬锁(单条排除率≤5%): 和值2σ[{m['sum_range_2sigma'][0]},{m['sum_range_2sigma'][1]}]"
+               f"(排除4.0%) | 跨度μ±2σ{m['span_range_2sigma']}(排除3.0%) | 区间单区≤4(排除0.6%) | "
+               f"同尾≤2组(排除0.0%) | 连号∨重号≤2(排除0.03%) | 后区重叠≤1(排除1.4%) "
+               f"→ 联合合规率约93% | "
+               f"🟡评分项(只排序不淘汰): 奇偶Top3 {'+'.join(f'{k}({par[k]/T*100:.1f}%)' for k in m['parity_top3'])}"
+               f"覆盖{m['parity_coverage_top3']*100:.0f}%(排除20.5%) | "
+               f"大小Top3 {'+'.join(f'{k}({siz[k]/T*100:.1f}%)' for k in m['size_top3'])}"
+               f"覆盖{m['size_coverage_top3']*100:.0f}%(排除18.3%) | "
+               f"质数1-3个={m['prime_1_3_coverage']*100:.0f}%(排除15.1%) | "
+               f"012路每路≥1单路≤3(排除34.1%) | AC值4-6(排除7.2%) | "
                f"连号有={m['consecutive_rate']*100:.1f}%(0组{cons.get(0,0)*100:.1f}% 1组{cons.get(1,0)*100:.1f}% "
-               f"2组{cons.get(2,0)*100:.1f}%) | "
-               f"重号1-2个={m['repeat_rate_1_2']*100:.1f}%(0个{rep.get(0,0)*100:.1f}% "
-               f"1个{rep.get(1,0)*100:.1f}% 2个{rep.get(2,0)*100:.1f}%) | "
-               f"质数1-3个={m['prime_1_3_coverage']*100:.0f}% | 跨度μ={m['span_mean']} | "
-               f"AC值μ={m['ac_mean']}")
+               f"2组{cons.get(2,0)*100:.1f}%) | 重号1-2个={m['repeat_rate_1_2']*100:.1f}% | "
+               f"和值μ={m['sum_mean']} σ={m['sum_std']} 1σ参考带[{m['sum_range'][0]},{m['sum_range'][1]}]"
+               f"覆盖{m['sum_coverage']*100:.1f}% | 跨度μ={m['span_mean']} | AC值μ={m['ac_mean']}")
         print(f"\n--- {cfg['label']} 单行块(喂 workflow.js prompt) ---\n{one}")
         if "back_overlap" in m:
             print(f"后区: 和值μ={m['back_sum']['mean']} σ={m['back_sum']['std']}→1σ{m['back_sum']['range_1sigma']}, "

@@ -1,7 +1,7 @@
 {
   "_meta": {
     "version": "1.1.0",
-    "updated": "2026-12-17T10:01:40.546084+08:00",
+    "updated": "2026-12-17T10:22:18.337283+08:00",
     "description": "回测参数快照, 供 post_draw 与文档参考; Workflow 当前未自动读取, 修改后需跑 scripts/gen_funnel_stats.py 并同步提示词",
     "metrics": {
       "false_kill_rate": "P(被排除号码格在当期开出 | 被排除)",
@@ -12,7 +12,7 @@
     "last_backtest": "2026-11-29T00:58:00+08:00",
     "stats_basis": {
       "window": "全史",
-      "measured_at": "2026-12-17T10:01:40.546084+08:00",
+      "measured_at": "2026-12-17T10:22:18.337283+08:00",
       "generator": "scripts/gen_funnel_stats.py",
       "reason": "分布锁一律用全史。判据(每次生成时动态重算, 见 basis): 双色球: 近50 μ 偏全史 +2.2=0.74SE, 近50窗覆盖全史 69.1% → 可用; 大乐透: 近50 μ 偏全史 -7.3=2.30SE, 近50窗覆盖全史 64.0% → 不可用于定锁。另: SSQ 近50 奇偶比「2:4 第一」是纯噪声(N≥100 一律 3:3 第一)。近50 只用于看近期节奏(连号/重号 streak)。",
       "basis": [
@@ -55,10 +55,10 @@
       "sum_mean": 101,
       "sum_std": 21,
       "sum_range": [
-        80,
-        122
+        59,
+        143
       ],
-      "sum_coverage": 0.68,
+      "sum_coverage": 0.958,
       "road_012": "每路≥1单路≤3",
       "prime_range": [
         1,
@@ -68,7 +68,24 @@
       "ac_range": [
         6,
         10
-      ]
+      ],
+      "parity_top3": [
+        "3:3",
+        "4:2",
+        "2:4"
+      ],
+      "parity_coverage_top3": 0.829,
+      "size_top3": [
+        "3:3",
+        "2:4",
+        "4:2"
+      ],
+      "size_coverage_top3": 0.837,
+      "sum_range_1sigma": [
+        80,
+        122
+      ],
+      "sum_coverage_1sigma": 0.68
     },
     "morphology": {
       "consecutive_rate": 0.652,
@@ -90,7 +107,18 @@
       },
       "same_tail_max": 2,
       "span_window": 5,
-      "zone_min": 2
+      "zone_min": 0,
+      "span_range": [
+        15,
+        34
+      ],
+      "span_range_mu5": [
+        19,
+        29
+      ],
+      "span_mean": 24.3,
+      "span_std": 4.8,
+      "zone_max": 4
     },
     "blue_ball": {
       "exclude_prev": true,
@@ -130,10 +158,10 @@
       "sum_mean": 92,
       "sum_std": 22,
       "sum_range": [
-        69,
-        114
+        47,
+        136
       ],
-      "sum_coverage": 0.672,
+      "sum_coverage": 0.96,
       "road_012": "每路≥1单路≤3",
       "prime_range": [
         1,
@@ -141,7 +169,24 @@
       ],
       "back_parity_mode": "1奇1偶",
       "back_size_mode": "1小1大",
-      "prime_coverage": 0.849
+      "prime_coverage": 0.849,
+      "parity_top3": [
+        "3:2",
+        "2:3",
+        "4:1"
+      ],
+      "parity_coverage_top3": 0.831,
+      "size_top3": [
+        "2:3",
+        "3:2",
+        "1:4"
+      ],
+      "size_coverage_top3": 0.817,
+      "sum_range_1sigma": [
+        69,
+        114
+      ],
+      "sum_coverage_1sigma": 0.672
     },
     "morphology": {
       "consecutive_rate": 0.496,
@@ -161,9 +206,20 @@
       },
       "same_tail_max": 2,
       "span_window": 5,
-      "zone_min": 2,
+      "zone_min": 0,
       "back_overlap_max": 1,
-      "back_overlap_le1_rate": 0.986
+      "back_overlap_le1_rate": 0.986,
+      "span_range": [
+        12,
+        36
+      ],
+      "span_range_mu5": [
+        19,
+        29
+      ],
+      "span_mean": 24.1,
+      "span_std": 6.0,
+      "zone_max": 4
     }
   },
   "kl8": {
