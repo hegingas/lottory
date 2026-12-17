@@ -1,0 +1,17 @@
+{
+  "fetched_at": "2026-12-17T10:01:23.028108+08:00",
+  "source": "sporttery.cn",
+  "draws": [
+    {
+      "lottery_type": "dlt",
+      "period_id": "2026144",
+      "front_1": "11",
+      "front_2": "23",
+      "front_3": "24",
+      "front_4": "26",
+      "front_5": "31",
+      "back_1": "06",
+      "back_2": "12"
+    }
+  ]
+}
