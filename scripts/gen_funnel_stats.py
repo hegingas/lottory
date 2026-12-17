@@ -544,10 +544,13 @@ def main():
                   f"  奇偶={m['back_parity']}")
             if "back_overlap" in m:
                 print(f"         与上期重叠 分布={m['back_overlap']['dist']} → ≤1个 = {m['back_overlap']['le1']*100:.1f}%")
-        rates, _, _ = lock_rates(key)
+        rates, _, (smu, ssd, spmu, spsd) = lock_rates(key)
+        span_lo = max(0, int(round(spmu - 2 * spsd))); span_hi = int(round(spmu + 2 * spsd))
         all_locks = [(n, rates[n]) for n, _, _ in LOCK_SPECS[key] if rates.get(n) is not None]
         score = [(n, rates[f"_score_{n}"]) for n, _ in SCORE_SPECS[key] if f"_score_{n}" in rates]
         print(f"  ── 锁审计(候选空间排除率, 阈值≤5%定硬锁) ──")
+        print(f"     跨度锁候选空间口径 μ±2σ=[{span_lo},{span_hi}] (μ={spmu:.1f} σ={spsd:.1f})"
+              + (f" | ⚠️20码历史μ±2σ=[{int(round(m['span_mean']-2*m['span_std']))},{int(round(m['span_mean']+2*m['span_std']))}] 口径不同别串台" if cfg["mode"]=="sample" else ""))
         for n, r in sorted(all_locks, key=lambda t: -t[1]):
             flag = "🟢硬锁  " if r <= 0.05 else "🟡降级评分"
             print(f"     {flag} {n:24s} 排除率 {r*100:6.2f}%")
@@ -621,7 +624,8 @@ def main():
         par = dict(m["parity"]); siz = dict(m["size"])
         cons = {int(k): v for k, v in m["consecutive_dist"].items()}
         rep = {int(k): v for k, v in m["repeat_dist"].items()}
-        rates, _, _ = lock_rates(key)
+        rates, _, (smu, ssd, spmu, spsd) = lock_rates(key)
+        span_lo = max(0, int(round(spmu - 2 * spsd))); span_hi = int(round(spmu + 2 * spsd))
         all_locks = [(n, rates[n]) for n, _, _ in LOCK_SPECS[key] if rates.get(n) is not None]
         # 按 ≤5% 阈值自动分级: 超阈值的从硬锁降到评分项
         hard_sorted = sorted([t for t in all_locks if t[1] <= 0.05], key=lambda t: -t[1])
@@ -642,7 +646,7 @@ def main():
                f"候选空间排除率实测(阈值≤5%定硬锁): "
                f"🟢硬锁 {hard_str} → 空间级联合合规率 {joint*100:.2f}%(排除 {(1-joint)*100:.2f}%) | "
                f"🟡评分项(只排序不淘汰) {score_str}{extra} | "
-               f"和值μ={m['sum_mean']} σ={m['sum_std']} | 跨度μ={m['span_mean']}"
+               f"和值μ={m['sum_mean']} σ={m['sum_std']} | 跨度候选空间μ±2σ=[{span_lo},{span_hi}](μ={spmu:.1f} σ={spsd:.1f})"
                + (f" | AC值μ={m['ac_mean']}" if "ac_mean" in m else ""))
         print(f"\n--- {cfg['label']} 单行块(喂 workflow.js prompt) ---\n{one}")
         if "back_overlap" in m:

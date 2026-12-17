@@ -1676,15 +1676,15 @@
       "csv": "data/predictions/dlt_predictions.csv"
     },
     "kl8": {
-      "last_period": "2026319",
-      "last_pred_time": "2026-11-29T01:38:38+08:00",
-      "total": 2,
+      "last_period": "2026337",
+      "last_pred_time": "2026-12-17T14:12:50+08:00",
+      "total": 3,
       "csv": "data/predictions/kl8_predictions.csv"
     },
     "ssq": {
-      "last_period": "2026142",
-      "last_pred_time": "2026-12-10T18:20:43+08:00",
-      "total": 7,
+      "last_period": "2026145",
+      "last_pred_time": "2026-12-17T14:08:25+08:00",
+      "total": 8,
       "csv": "data/predictions/ssq_predictions.csv"
     }
   }
